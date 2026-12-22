@@ -1,0 +1,81 @@
+# CodeDesk
+
+左边读开源教程的原站，右边写代码并真正运行。Python、C、C++、Rust、PyTorch，一个窗口学完。
+
+![首页](docs/home.jpg)
+
+| 左读右写 | 夜间 |
+|---|---|
+| ![左读右写](docs/study.jpg) | ![夜间](docs/night.jpg) |
+
+## 功能
+
+- **11 套教程，1036 章**：每套有概要、前置要求、完整目录和进度，点一下回到上次读到的那一行。也可以添加自己的网站。
+- **真实编译运行**：C 用 GCC 或 Clang，C++23，Rust 2024，Python 3.10 以上，PyTorch 支持 CUDA 与 Apple GPU。不是网页模拟器。
+- **从教程到编辑器**：网页代码块上有“放进编辑器”，没有 `main` 的片段会自动补全外壳。
+- **出错讲人话**：段错误、越界、未定义符号等会解释原因，点错误跳到对应行。
+- **测试用例、每章笔记、内置命令行**。
+- **背景板**：高架、海岸、山岭、线路网四幅会动的画，按清晨、白天、傍晚、夜晚变化，也可以换成自己的图片。
+
+## 安装
+
+先取得源码，在源码文件夹里执行一条命令。脚本会下载需要的文件，逐个核对 SHA-256，最后自动运行一遍五种语言的自检。再执行一次就是更新，代码和进度不会丢。
+
+**Mac**（macOS 13 以上，Apple 芯片或 Intel）
+
+```bash
+git clone https://github.com/korekiyo2003-stack/CodeDesk.git && cd CodeDesk
+bash install/mac.sh
+```
+
+程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
+
+**Windows**（64 位，Windows 10 以上）
+
+```powershell
+git clone https://github.com/korekiyo2003-stack/CodeDesk.git; cd CodeDesk
+powershell -ExecutionPolicy Bypass -File install\windows.ps1 -Dir D:\Apps\CodeDesk
+```
+
+所有内容都在 `-Dir` 指定的文件夹里，不写注册表，不改 PATH。
+
+**Linux**（需要 Node.js 22 以上、gcc、g++、make、python3）
+
+```bash
+cd app && npm install && npm start
+```
+
+代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。
+
+PyTorch 体积大，不随安装脚本下载。打开软件后在“环境”页点“安装 PyTorch”，会按显卡选择版本。
+
+使用方法见[使用说明](app/使用说明.md)。
+
+## 教程
+
+| 教程 | 作者 | 章数 | 许可 |
+|---|---|---|---|
+| [Python 官方教程](https://docs.python.org/zh-cn/3/tutorial/index.html) | Python 软件基金会 | 16 | PSF License |
+| [Hello 算法](https://www.hello-algo.com/) | krahets | 117 | CC BY-NC-SA 4.0 |
+| [C 语言教程（网道）](https://wangdoc.com/clang/) | 阮一峰 / 网道 | 39 | CC BY-SA 3.0 |
+| [LearnCpp（英文）](https://www.learncpp.com/) | Alex | 30 | 免费阅读，非开源 |
+| [现代 C++ 教程](https://changkun.de/modern-cpp/) | 欧长坤 | 16 | CC BY-NC-ND 4.0，代码 MIT |
+| [Rust 程序设计语言](https://kaisery.github.io/trpl-zh-cn/) | Rust 官方，KaiserY 等译 | 111 | MIT（中文译本） |
+| [Rust 语言圣经（BeatAI）](https://beatai.org/rust-course) | sunface | 261 | 见原仓库 |
+| [AI 入门圣经（BeatAI）](https://beatai.org/learn-ai) | RethinkFun 等 | 144 | 见原仓库 |
+| [动手学深度学习](https://zh.d2l.ai/) | 阿斯顿·张、李沐 等 | 280 | Apache-2.0 / CC BY-SA |
+| [PyTorch 官方教程（英文）](https://docs.pytorch.org/tutorials/) | PyTorch | 9 | BSD-3-Clause |
+| [Learn PyTorch（英文）](https://www.learnpytorch.io/) | Daniel Bourke | 13 | MIT |
+
+教程内容都在作者的原站上，本仓库只保存目录和网址，不保存正文。
+
+## 源码结构
+
+```
+app/main/      主进程：窗口、网页阅读器、编译运行、环境检测、自检
+app/ui/        界面：编辑器、线路图、背景板（scene.js）、教程目录（catalog.json）
+install/       安装脚本和下载清单（packages.txt，含 SHA-256）
+tools/         生成教程目录、整理前端依赖
+```
+
+第三方组件及许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。

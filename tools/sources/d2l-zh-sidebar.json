@@ -1,0 +1,1154 @@
+[
+[
+"index.html",
+"index.html"
+],
+[
+"chapter_preface/index.html",
+"前言"
+],
+[
+"chapter_installation/index.html",
+"安装"
+],
+[
+"chapter_notation/index.html",
+"符号"
+],
+[
+"chapter_introduction/index.html",
+"引言"
+],
+[
+"chapter_basics/index.html",
+"基础篇"
+],
+[
+"chapter_preliminaries/index.html",
+"1 预备知识"
+],
+[
+"chapter_preliminaries/ndarray.html",
+"1.1 数据操作"
+],
+[
+"chapter_preliminaries/pandas.html",
+"1.2 数据预处理"
+],
+[
+"chapter_preliminaries/linear-algebra.html",
+"1.3 线性代数"
+],
+[
+"chapter_preliminaries/calculus.html",
+"1.4 微积分"
+],
+[
+"chapter_preliminaries/autograd.html",
+"1.5 自动微分"
+],
+[
+"chapter_preliminaries/probability.html",
+"1.6 概率与统计"
+],
+[
+"chapter_linear-regression/index.html",
+"2 线性回归"
+],
+[
+"chapter_linear-regression/linear-regression.html",
+"2.1 线性回归"
+],
+[
+"chapter_linear-regression/synthetic-regression-data.html",
+"2.2 合成数据"
+],
+[
+"chapter_linear-regression/linear-regression-scratch.html",
+"2.3 线性回归的从零开始实现"
+],
+[
+"chapter_linear-regression/oo-design.html",
+"2.4 面向对象的实现设计"
+],
+[
+"chapter_linear-regression/linear-regression-concise.html",
+"2.5 线性回归的简洁实现"
+],
+[
+"chapter_linear-regression/generalization.html",
+"2.6 泛化"
+],
+[
+"chapter_linear-regression/weight-decay.html",
+"2.7 权重衰减"
+],
+[
+"chapter_linear-classification/index.html",
+"3 线性分类"
+],
+[
+"chapter_linear-classification/softmax-regression.html",
+"3.1 softmax 回归"
+],
+[
+"chapter_linear-classification/image-classification-dataset.html",
+"3.2 图像分类数据集"
+],
+[
+"chapter_linear-classification/softmax-regression-scratch.html",
+"3.3 softmax 回归的实现"
+],
+[
+"chapter_linear-classification/classification.html",
+"3.4 分类器的评估指标"
+],
+[
+"chapter_linear-classification/generalization-classification.html",
+"3.5 分类中的泛化"
+],
+[
+"chapter_linear-classification/environment-and-distribution-shift.html",
+"3.6 环境与分布偏移"
+],
+[
+"chapter_multilayer-perceptrons/index.html",
+"4 多层感知机"
+],
+[
+"chapter_multilayer-perceptrons/mlp.html",
+"4.1 多层感知机"
+],
+[
+"chapter_multilayer-perceptrons/mlp-implementation.html",
+"4.2 实现"
+],
+[
+"chapter_multilayer-perceptrons/backprop.html",
+"4.3 反向传播"
+],
+[
+"chapter_multilayer-perceptrons/numerical-stability-and-init.html",
+"4.4 数值稳定性与模型初始化"
+],
+[
+"chapter_multilayer-perceptrons/generalization-deep.html",
+"4.5 深度学习中的泛化"
+],
+[
+"chapter_multilayer-perceptrons/dropout.html",
+"4.6 暂退法"
+],
+[
+"chapter_multilayer-perceptrons/kaggle-house-price.html",
+"4.7 实战 Kaggle 比赛：预测房价"
+],
+[
+"chapter_builders-guide/index.html",
+"5 深度学习计算"
+],
+[
+"chapter_builders-guide/model-construction.html",
+"5.1 模块与模型构造"
+],
+[
+"chapter_builders-guide/parameters-state-memory.html",
+"5.2 参数、状态与内存"
+],
+[
+"chapter_builders-guide/init.html",
+"5.3 初始化"
+],
+[
+"chapter_builders-guide/custom-layers.html",
+"5.4 自定义层与函数"
+],
+[
+"chapter_builders-guide/numerics.html",
+"5.5 数值格式"
+],
+[
+"chapter_builders-guide/saving-loading.html",
+"5.6 保存、加载与预训练权重"
+],
+[
+"chapter_builders-guide/gpus-devices-memory.html",
+"5.7 GPU、设备与显存"
+],
+[
+"chapter_builders-guide/reproducibility-inspection.html",
+"5.8 可复现性与模型检查"
+],
+[
+"chapter_convolutional-neural-networks/index.html",
+"6 卷积神经网络"
+],
+[
+"chapter_convolutional-neural-networks/why-conv.html",
+"6.1 从全连接层到卷积"
+],
+[
+"chapter_convolutional-neural-networks/conv-layer.html",
+"6.2 图像卷积"
+],
+[
+"chapter_convolutional-neural-networks/padding-and-strides.html",
+"6.3 填充、步幅与空洞率"
+],
+[
+"chapter_convolutional-neural-networks/channels.html",
+"6.4 多输入多输出通道"
+],
+[
+"chapter_convolutional-neural-networks/pooling.html",
+"6.5 汇聚层"
+],
+[
+"chapter_convolutional-neural-networks/lenet.html",
+"6.6 LeNet"
+],
+[
+"chapter_convolutional-modern/index.html",
+"7 现代卷积神经网络"
+],
+[
+"chapter_convolutional-modern/alexnet.html",
+"7.1 AlexNet 与学得的图像表示"
+],
+[
+"chapter_convolutional-modern/blocks.html",
+"7.2 构建块、瓶颈与分支：VGG、NiN 与 GoogLeNet"
+],
+[
+"chapter_convolutional-modern/batch-norm.html",
+"7.3 规范化层"
+],
+[
+"chapter_convolutional-modern/resnet.html",
+"7.4 残差网络"
+],
+[
+"chapter_convolutional-modern/efficient-convnets.html",
+"7.5 高效卷积网络"
+],
+[
+"chapter_convolutional-modern/training-recipes.html",
+"7.6 现代卷积神经网络训练方案"
+],
+[
+"chapter_convolutional-modern/convnext.html",
+"7.7 ConvNeXt：一步步现代化改造 ResNet"
+],
+[
+"chapter_convolutional-modern/cnn-design.html",
+"7.8 卷积网络设计空间"
+],
+[
+"chapter_recurrent-neural-networks/index.html",
+"8 序列模型"
+],
+[
+"chapter_recurrent-neural-networks/sequence.html",
+"8.1 处理序列数据"
+],
+[
+"chapter_recurrent-neural-networks/text-sequence.html",
+"8.2 从文本到词元"
+],
+[
+"chapter_recurrent-neural-networks/language-model.html",
+"8.3 语言模型"
+],
+[
+"chapter_recurrent-neural-networks/rnn.html",
+"8.4 循环神经网络"
+],
+[
+"chapter_recurrent-neural-networks/bptt.html",
+"8.5 通过时间反向传播"
+],
+[
+"chapter_recurrent-neural-networks/decoding.html",
+"8.6 解码与文本生成"
+],
+[
+"chapter_advanced/index.html",
+"进阶篇"
+],
+[
+"chapter_optimization/index.html",
+"9 优化算法"
+],
+[
+"chapter_optimization/gd.html",
+"9.1 损失曲面与梯度下降"
+],
+[
+"chapter_optimization/sgd.html",
+"9.2 随机梯度下降与小批量梯度下降"
+],
+[
+"chapter_optimization/test-models.html",
+"9.3 两个测试模型"
+],
+[
+"chapter_optimization/momentum.html",
+"9.4 动量法"
+],
+[
+"chapter_optimization/adam.html",
+"9.5 Adam 与 AdamW"
+],
+[
+"chapter_optimization/muon.html",
+"9.6 Muon"
+],
+[
+"chapter_optimization/lr-scheduler.html",
+"9.7 学习率调度"
+],
+[
+"chapter_optimization/batch-size.html",
+"9.8 批量大小"
+],
+[
+"chapter_optimization/scaling.html",
+"9.9 向上缩放"
+],
+[
+"chapter_optimization/practice.html",
+"9.10 实践指南"
+],
+[
+"chapter_optimization/further-reading.html",
+"9.11 延伸阅读"
+],
+[
+"chapter_attention/index.html",
+"10 注意力"
+],
+[
+"chapter_attention/queries-keys-values.html",
+"10.1 查询、键和值"
+],
+[
+"chapter_attention/attention-scoring.html",
+"10.2 注意力评分与掩码"
+],
+[
+"chapter_attention/multihead-attention.html",
+"10.3 自注意力与多头注意力"
+],
+[
+"chapter_attention/positional-information.html",
+"10.4 位置信息"
+],
+[
+"chapter_attention/attention-at-scale.html",
+"10.5 注意力的代价"
+],
+[
+"chapter_attention/windowed-linear-attention.html",
+"10.6 窗口注意力与线性注意力"
+],
+[
+"chapter_attention/what-attention-computes.html",
+"10.7 注意力回路"
+],
+[
+"chapter_attention/further-reading.html",
+"10.8 延伸阅读"
+],
+[
+"chapter_transformers/index.html",
+"11 Transformer"
+],
+[
+"chapter_transformers/transformer-block.html",
+"11.1 Transformer 块"
+],
+[
+"chapter_transformers/gpt.html",
+"11.2 仅解码器语言模型（GPT）"
+],
+[
+"chapter_transformers/kv-cache.html",
+"11.3 KV 缓存与缓存缩减"
+],
+[
+"chapter_transformers/encoders-decoders.html",
+"11.4 编码器、解码器与交叉注意力"
+],
+[
+"chapter_transformers/vision-transformer.html",
+"11.5 视觉 Transformer（ViT）"
+],
+[
+"chapter_transformers/scaling-laws.html",
+"11.6 缩放定律"
+],
+[
+"chapter_transformers/moe.html",
+"11.7 混合专家（MoE）"
+],
+[
+"chapter_transformers/further-reading.html",
+"11.8 延伸阅读"
+],
+[
+"chapter_recurrent-modern/index.html",
+"12 状态空间模型"
+],
+[
+"chapter_recurrent-modern/lstm.html",
+"12.1 门控循环网络"
+],
+[
+"chapter_recurrent-modern/seq2seq.html",
+"12.2 序列到序列学习"
+],
+[
+"chapter_recurrent-modern/linear-recurrence.html",
+"12.3 线性循环与并行扫描"
+],
+[
+"chapter_recurrent-modern/ssm.html",
+"12.4 状态空间模型"
+],
+[
+"chapter_recurrent-modern/mamba.html",
+"12.5 选择性状态空间模型"
+],
+[
+"chapter_recurrent-modern/matrix-state.html",
+"12.6 矩阵状态循环"
+],
+[
+"chapter_recurrent-modern/deltanet.html",
+"12.7 Delta 法则"
+],
+[
+"chapter_recurrent-modern/hybrids.html",
+"12.8 混合架构"
+],
+[
+"chapter_recurrent-modern/further-reading.html",
+"12.9 延伸阅读"
+],
+[
+"chapter_computational-performance/index.html",
+"13 计算性能"
+],
+[
+"chapter_computational-performance/performance-model.html",
+"13.1 性能模型"
+],
+[
+"chapter_computational-performance/hardware.html",
+"13.2 硬件"
+],
+[
+"chapter_computational-performance/compilation.html",
+"13.3 计算图与编译"
+],
+[
+"chapter_computational-performance/memory-precision.html",
+"13.4 显存与精度"
+],
+[
+"chapter_computational-performance/multiple-gpus.html",
+"13.5 从零开始实现多 GPU 训练"
+],
+[
+"chapter_computational-performance/multi-gpu-practice.html",
+"13.6 数据并行实践"
+],
+[
+"chapter_computational-performance/sharding.html",
+"13.7 训练状态分片"
+],
+[
+"chapter_computational-performance/fast-transformer.html",
+"13.8 案例研究：优化 Transformer"
+],
+[
+"chapter_computational-performance/further-reading.html",
+"13.9 延伸阅读"
+],
+[
+"chapter_reinforcement-learning/index.html",
+"14 强化学习"
+],
+[
+"chapter_reinforcement-learning/mdp.html",
+"14.1 马尔可夫决策过程"
+],
+[
+"chapter_reinforcement-learning/value-iter.html",
+"14.2 动态规划"
+],
+[
+"chapter_reinforcement-learning/qlearning.html",
+"14.3 时序差分学习"
+],
+[
+"chapter_reinforcement-learning/exploration.html",
+"14.4 探索"
+],
+[
+"chapter_reinforcement-learning/imitation.html",
+"14.5 从示教中学习"
+],
+[
+"chapter_reinforcement-learning/optimal-control.html",
+"14.6 最优控制、LQR 与模型预测控制"
+],
+[
+"chapter_reinforcement-learning/policy-gradient.html",
+"14.7 策略梯度"
+],
+[
+"chapter_reinforcement-learning/baselines.html",
+"14.8 基线与方差缩减"
+],
+[
+"chapter_reinforcement-learning/deep-rl.html",
+"14.9 强化学习中的函数逼近"
+],
+[
+"chapter_deep-reinforcement-learning/index.html",
+"15 深度强化学习"
+],
+[
+"chapter_deep-reinforcement-learning/actor-critic.html",
+"15.1 演员–评论员方法与多步回报"
+],
+[
+"chapter_deep-reinforcement-learning/ppo.html",
+"15.2 信赖域与近端策略优化"
+],
+[
+"chapter_deep-reinforcement-learning/regularized.html",
+"15.3 KL 正则化策略优化"
+],
+[
+"chapter_deep-reinforcement-learning/dqn.html",
+"15.4 深度 Q 网络"
+],
+[
+"chapter_deep-reinforcement-learning/sac.html",
+"15.5 柔性演员–评论员"
+],
+[
+"chapter_deep-reinforcement-learning/model-based.html",
+"15.6 学习世界模型与规划"
+],
+[
+"chapter_deep-reinforcement-learning/offline-rl.html",
+"15.7 离线强化学习"
+],
+[
+"chapter_deep-reinforcement-learning/rl-sequences.html",
+"15.8 面向序列生成的强化学习"
+],
+[
+"chapter_deep-reinforcement-learning/further-reading.html",
+"15.9 延伸阅读"
+],
+[
+"chapter_generative-adversarial-networks/index.html",
+"16 生成对抗网络"
+],
+[
+"chapter_generative-adversarial-networks/gan.html",
+"16.1 生成对抗网络"
+],
+[
+"chapter_generative-adversarial-networks/objectives.html",
+"16.2 对抗目标函数与散度"
+],
+[
+"chapter_generative-adversarial-networks/relativistic.html",
+"16.3 相对目标函数"
+],
+[
+"chapter_generative-adversarial-networks/convergence.html",
+"16.4 梯度惩罚与收敛性"
+],
+[
+"chapter_generative-adversarial-networks/dcgan.html",
+"16.5 对抗图像生成"
+],
+[
+"chapter_generative-adversarial-networks/conditional.html",
+"16.6 条件生成"
+],
+[
+"chapter_generative-adversarial-networks/adversarial-losses.html",
+"16.7 超越 GAN 的对抗损失"
+],
+[
+"chapter_generative-adversarial-networks/further-reading.html",
+"16.8 延伸阅读"
+],
+[
+"chapter_diffusion-models/index.html",
+"17 扩散模型"
+],
+[
+"chapter_diffusion-models/denoising.html",
+"17.1 去噪与分数"
+],
+[
+"chapter_diffusion-models/gaussian-paths.html",
+"17.2 高斯路径：扩散与流匹配"
+],
+[
+"chapter_diffusion-models/integration.html",
+"17.3 积分采样"
+],
+[
+"chapter_diffusion-models/image-diffusion.html",
+"17.4 图像扩散模型"
+],
+[
+"chapter_diffusion-models/samplers.html",
+"17.5 采样器、反演与编辑"
+],
+[
+"chapter_diffusion-models/design-space.html",
+"17.6 似然、加权与设计空间"
+],
+[
+"chapter_diffusion-models/latent-diffusion.html",
+"17.7 潜在扩散与 Transformer"
+],
+[
+"chapter_diffusion-models/few-step.html",
+"17.8 少步生成"
+],
+[
+"chapter_diffusion-models/discrete-diffusion.html",
+"17.9 离散扩散"
+],
+[
+"chapter_diffusion-models/further-reading.html",
+"17.10 延伸阅读"
+],
+[
+"chapter_language-models/index.html",
+"语言模型"
+],
+[
+"chapter_natural-language-processing-pretraining/index.html",
+"18 自然语言处理：预训练"
+],
+[
+"chapter_natural-language-processing-pretraining/word2vec.html",
+"18.1 词嵌入（word2vec）"
+],
+[
+"chapter_natural-language-processing-pretraining/approx-training.html",
+"18.2 近似训练"
+],
+[
+"chapter_natural-language-processing-pretraining/word-embedding-dataset.html",
+"18.3 用于预训练词嵌入的数据集"
+],
+[
+"chapter_natural-language-processing-pretraining/word2vec-pretraining.html",
+"18.4 预训练 word2vec"
+],
+[
+"chapter_natural-language-processing-pretraining/glove.html",
+"18.5 全局向量的词嵌入（GloVe）"
+],
+[
+"chapter_natural-language-processing-pretraining/subword-embedding.html",
+"18.6 子词嵌入"
+],
+[
+"chapter_natural-language-processing-pretraining/similarity-analogy.html",
+"18.7 词的相似性和类比任务"
+],
+[
+"chapter_natural-language-processing-pretraining/bert.html",
+"18.8 来自 Transformer 的双向编码器表示（BERT）"
+],
+[
+"chapter_natural-language-processing-pretraining/bert-dataset.html",
+"18.9 用于预训练 BERT 的数据集"
+],
+[
+"chapter_natural-language-processing-pretraining/bert-pretraining.html",
+"18.10 预训练 BERT"
+],
+[
+"chapter_natural-language-processing-applications/index.html",
+"19 自然语言处理：应用"
+],
+[
+"chapter_natural-language-processing-applications/sentiment-analysis-and-dataset.html",
+"19.1 情感分析及数据集"
+],
+[
+"chapter_natural-language-processing-applications/sentiment-analysis-rnn.html",
+"19.2 情感分析：使用循环神经网络"
+],
+[
+"chapter_natural-language-processing-applications/sentiment-analysis-cnn.html",
+"19.3 情感分析：使用卷积神经网络"
+],
+[
+"chapter_natural-language-processing-applications/natural-language-inference-and-dataset.html",
+"19.4 自然语言推断与数据集"
+],
+[
+"chapter_natural-language-processing-applications/natural-language-inference-attention.html",
+"19.5 自然语言推断：使用注意力"
+],
+[
+"chapter_natural-language-processing-applications/finetuning-bert.html",
+"19.6 针对序列级和词元级应用微调 BERT"
+],
+[
+"chapter_natural-language-processing-applications/natural-language-inference-bert.html",
+"19.7 自然语言推断：微调 BERT"
+],
+[
+"chapter_image-models/index.html",
+"图像模型"
+],
+[
+"chapter_computer-vision/index.html",
+"20 计算机视觉"
+],
+[
+"chapter_computer-vision/image-augmentation.html",
+"20.1 图像增广"
+],
+[
+"chapter_computer-vision/fine-tuning.html",
+"20.2 微调"
+],
+[
+"chapter_computer-vision/bounding-box.html",
+"20.3 目标检测和边界框"
+],
+[
+"chapter_computer-vision/anchor.html",
+"20.4 锚框"
+],
+[
+"chapter_computer-vision/multiscale-object-detection.html",
+"20.5 多尺度目标检测"
+],
+[
+"chapter_computer-vision/object-detection-dataset.html",
+"20.6 目标检测数据集"
+],
+[
+"chapter_computer-vision/ssd.html",
+"20.7 单发多框检测（SSD）"
+],
+[
+"chapter_computer-vision/rcnn.html",
+"20.8 区域卷积神经网络（R-CNN）系列"
+],
+[
+"chapter_computer-vision/semantic-segmentation-and-dataset.html",
+"20.9 语义分割和数据集"
+],
+[
+"chapter_computer-vision/transposed-conv.html",
+"20.10 转置卷积"
+],
+[
+"chapter_computer-vision/fcn.html",
+"20.11 全卷积网络"
+],
+[
+"chapter_computer-vision/neural-style.html",
+"20.12 风格迁移"
+],
+[
+"chapter_computer-vision/kaggle-cifar10.html",
+"20.13 实战 Kaggle 比赛：图像分类（CIFAR-10）"
+],
+[
+"chapter_computer-vision/kaggle-dog.html",
+"20.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）"
+],
+[
+"chapter_mathematics-for-deep-learning/index.html",
+"深度学习数学基础"
+],
+[
+"chapter_mdl-linear-algebra/index.html",
+"21 线性代数"
+],
+[
+"chapter_mdl-linear-algebra/mdl-geometry-linear-algebraic-ops.html",
+"21.1 向量、夹角与投影"
+],
+[
+"chapter_mdl-linear-algebra/mdl-linear-maps.html",
+"21.2 作为线性映射的矩阵"
+],
+[
+"chapter_mdl-linear-algebra/mdl-eigendecomposition.html",
+"21.3 特征分解"
+],
+[
+"chapter_mdl-linear-algebra/mdl-spectra-in-practice.html",
+"21.4 实践中的谱"
+],
+[
+"chapter_mdl-linear-algebra/mdl-svd-low-rank.html",
+"21.5 奇异值分解与低秩近似"
+],
+[
+"chapter_mdl-linear-algebra/further-reading.html",
+"21.6 延伸阅读"
+],
+[
+"chapter_mdl-calculus/index.html",
+"22 微积分与自动微分"
+],
+[
+"chapter_mdl-calculus/mdl-single-variable-calculus.html",
+"22.1 单变量微积分"
+],
+[
+"chapter_mdl-calculus/mdl-multivariable-calculus.html",
+"22.2 多元微积分"
+],
+[
+"chapter_mdl-calculus/mdl-chain-rule-graphs.html",
+"22.3 计算图上的链式法则"
+],
+[
+"chapter_mdl-calculus/mdl-matrix-calculus.html",
+"22.4 矩阵微积分"
+],
+[
+"chapter_mdl-calculus/mdl-matrix-calculus-autodiff.html",
+"22.5 自动微分"
+],
+[
+"chapter_mdl-calculus/mdl-integral-calculus.html",
+"22.6 积分学"
+],
+[
+"chapter_mdl-calculus/mdl-expectation-gradients.html",
+"22.7 期望及其梯度"
+],
+[
+"chapter_mdl-calculus/further-reading.html",
+"22.8 延伸阅读"
+],
+[
+"chapter_mdl-optimization/index.html",
+"23 优化"
+],
+[
+"chapter_mdl-optimization/mdl-gradient-based-optimization.html",
+"23.1 梯度下降与曲率"
+],
+[
+"chapter_mdl-optimization/mdl-curvature-methods.html",
+"23.2 曲率方法：牛顿法、拟牛顿法与信赖域"
+],
+[
+"chapter_mdl-optimization/mdl-convexity.html",
+"23.3 凸性"
+],
+[
+"chapter_mdl-optimization/mdl-stochastic-gradient-methods.html",
+"23.4 随机梯度方法"
+],
+[
+"chapter_mdl-optimization/mdl-adaptive-stochastic-methods.html",
+"23.5 自适应方法"
+],
+[
+"chapter_mdl-optimization/mdl-constrained-optimization-duality.html",
+"23.6 约束优化"
+],
+[
+"chapter_mdl-optimization/mdl-lagrangian-duality.html",
+"23.7 对偶性"
+],
+[
+"chapter_mdl-optimization/mdl-numerical-stability-conditioning.html",
+"23.8 数值稳定性与条件数"
+],
+[
+"chapter_mdl-optimization/further-reading.html",
+"23.9 延伸阅读"
+],
+[
+"chapter_mdl-probability-statistics/index.html",
+"24 概率与统计学习"
+],
+[
+"chapter_mdl-probability-statistics/mdl-random-variables.html",
+"24.1 随机变量"
+],
+[
+"chapter_mdl-probability-statistics/mdl-joint-distributions.html",
+"24.2 联合分布与变换"
+],
+[
+"chapter_mdl-probability-statistics/mdl-distributions.html",
+"24.3 概率分布"
+],
+[
+"chapter_mdl-probability-statistics/mdl-exponential-family.html",
+"24.4 指数族"
+],
+[
+"chapter_mdl-probability-statistics/mdl-statistics.html",
+"24.5 统计学"
+],
+[
+"chapter_mdl-probability-statistics/mdl-maximum-likelihood.html",
+"24.6 最大似然"
+],
+[
+"chapter_mdl-probability-statistics/mdl-latent-em-elbo.html",
+"24.7 隐变量、EM 算法与 ELBO"
+],
+[
+"chapter_mdl-probability-statistics/mdl-bayesian-computation.html",
+"24.8 贝叶斯计算"
+],
+[
+"chapter_mdl-probability-statistics/mdl-concentration-generalization.html",
+"24.9 集中不等式"
+],
+[
+"chapter_mdl-probability-statistics/mdl-generalization-bounds.html",
+"24.10 一致收敛与泛化"
+],
+[
+"chapter_mdl-probability-statistics/mdl-naive-bayes.html",
+"24.11 朴素贝叶斯"
+],
+[
+"chapter_mdl-probability-statistics/further-reading.html",
+"24.12 延伸阅读"
+],
+[
+"chapter_mdl-information-theory/index.html",
+"25 信息论与散度"
+],
+[
+"chapter_mdl-information-theory/mdl-information-theory.html",
+"25.1 熵、交叉熵与 KL 散度"
+],
+[
+"chapter_mdl-information-theory/mdl-coding-compression.html",
+"25.2 编码、压缩与困惑度"
+],
+[
+"chapter_mdl-information-theory/mdl-divergences-distances.html",
+"25.3 f-散度"
+],
+[
+"chapter_mdl-information-theory/mdl-test-functions-transport.html",
+"25.4 检验函数与最优传输"
+],
+[
+"chapter_mdl-information-theory/mdl-scores.html",
+"25.5 基于分数的比较"
+],
+[
+"chapter_mdl-information-theory/mdl-mutual-information.html",
+"25.6 互信息"
+],
+[
+"chapter_mdl-information-theory/mdl-mi-estimation.html",
+"25.7 估计互信息"
+],
+[
+"chapter_mdl-information-theory/further-reading.html",
+"25.8 延伸阅读"
+],
+[
+"chapter_mdl-dynamics/index.html",
+"26 动力学：微分方程与生成流"
+],
+[
+"chapter_mdl-dynamics/mdl-odes-solvers.html",
+"26.1 常微分方程"
+],
+[
+"chapter_mdl-dynamics/mdl-numerical-solvers.html",
+"26.2 数值求解器"
+],
+[
+"chapter_mdl-dynamics/mdl-neural-odes.html",
+"26.3 神经常微分方程、伴随法与连续流"
+],
+[
+"chapter_mdl-dynamics/mdl-sdes.html",
+"26.4 随机微分方程"
+],
+[
+"chapter_mdl-dynamics/mdl-fokker-planck-probability-flow.html",
+"26.5 福克–普朗克方程与概率流"
+],
+[
+"chapter_mdl-dynamics/mdl-score-matching-diffusion-flow.html",
+"26.6 分数匹配与扩散模型"
+],
+[
+"chapter_mdl-dynamics/mdl-flow-matching-transport.html",
+"26.7 流匹配与最优传输"
+],
+[
+"chapter_mdl-dynamics/further-reading.html",
+"26.8 延伸阅读"
+],
+[
+"chapter_tools-for-deep-learning/index.html",
+"深度学习工具"
+],
+[
+"chapter_appendix-tools-for-deep-learning/index.html",
+"27 深度学习工具"
+],
+[
+"chapter_appendix-tools-for-deep-learning/interactive-development.html",
+"27.1 Notebook"
+],
+[
+"chapter_appendix-tools-for-deep-learning/hosted-notebooks.html",
+"27.2 Colab 与 Kaggle"
+],
+[
+"chapter_appendix-tools-for-deep-learning/cloud-instances.html",
+"27.3 云计算"
+],
+[
+"chapter_appendix-tools-for-deep-learning/hardware.html",
+"27.4 硬件"
+],
+[
+"chapter_appendix-tools-for-deep-learning/software-ecosystem.html",
+"27.5 生态系统"
+],
+[
+"chapter_appendix-tools-for-deep-learning/training-systems.html",
+"27.6 分布式模型训练"
+],
+[
+"chapter_appendix-tools-for-deep-learning/model-serving.html",
+"27.7 模型服务"
+],
+[
+"chapter_appendix-tools-for-deep-learning/developers-guide.html",
+"27.8 贡献者指南"
+],
+[
+"chapter_appendix-tools-for-deep-learning/utils.html",
+"27.9 实用函数与类"
+],
+[
+"chapter_appendix-tools-for-deep-learning/d2l.html",
+"27.10 d2l API 参考"
+],
+[
+"chapter_attic/index.html",
+"历史归档"
+],
+[
+"chapter_gaussian-processes/index.html",
+"28 高斯过程"
+],
+[
+"chapter_gaussian-processes/gp-intro.html",
+"28.1 高斯过程入门"
+],
+[
+"chapter_gaussian-processes/gp-priors.html",
+"28.2 高斯过程先验"
+],
+[
+"chapter_gaussian-processes/gp-inference.html",
+"28.3 高斯过程推断"
+],
+[
+"chapter_hyperparameter-optimization/index.html",
+"29 超参数优化"
+],
+[
+"chapter_hyperparameter-optimization/hyperopt-intro.html",
+"29.1 什么是超参数优化？"
+],
+[
+"chapter_hyperparameter-optimization/hyperopt-api.html",
+"29.2 超参数优化 API"
+],
+[
+"chapter_hyperparameter-optimization/rs-async.html",
+"29.3 异步随机搜索"
+],
+[
+"chapter_hyperparameter-optimization/sh-intro.html",
+"29.4 多保真度超参数优化"
+],
+[
+"chapter_hyperparameter-optimization/sh-async.html",
+"29.5 异步逐次减半"
+],
+[
+"chapter_recommender-systems/index.html",
+"30 推荐系统"
+],
+[
+"chapter_recommender-systems/recsys-intro.html",
+"30.1 推荐系统概述"
+],
+[
+"chapter_recommender-systems/movielens.html",
+"30.2 MovieLens 数据集"
+],
+[
+"chapter_recommender-systems/mf.html",
+"30.3 矩阵分解"
+],
+[
+"chapter_recommender-systems/autorec.html",
+"30.4 AutoRec：基于自编码器的评分预测"
+],
+[
+"chapter_recommender-systems/ranking.html",
+"30.5 推荐系统中的个性化排序"
+],
+[
+"chapter_recommender-systems/neumf.html",
+"30.6 面向个性化排序的神经协同过滤"
+],
+[
+"chapter_recommender-systems/seqrec.html",
+"30.7 序列感知推荐系统"
+],
+[
+"chapter_recommender-systems/ctr.html",
+"30.8 富含特征的推荐系统"
+],
+[
+"chapter_recommender-systems/fm.html",
+"30.9 因子分解机"
+],
+[
+"chapter_recommender-systems/deepfm.html",
+"30.10 深度因子分解机"
+],
+[
+"references.html",
+"参考文献"
+]
+]

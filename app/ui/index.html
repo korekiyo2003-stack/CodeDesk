@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'">
+<title>CodeDesk</title>
+<link rel="stylesheet" href="vendor/xterm/xterm.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button class="mark" data-go="map" title="回到线路图"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M0 16h32" stroke="var(--focus)" stroke-width="6"/><circle cx="16" cy="16" r="11" fill="var(--cab)" stroke="#fff" stroke-width="4"/><path d="M13 11.5l5 4.5-5 4.5" fill="none" stroke="var(--focus)" stroke-width="3"/></svg><b>CodeDesk</b></button>
+  <nav id="crumbs"></nav>
+  <div class="grow"></div>
+  <button class="flat" data-go="env" id="envBtn">环境</button>
+  <label class="skew" title="切换明暗"><input type="checkbox" id="themeTgl"><span data-on="夜" data-off="昼"></span></label>
+</header>
+
+<main id="map" class="page">
+  <section id="hero"><canvas class="scene" id="scene" aria-hidden="true"></canvas>
+    <button class="flat" id="bgBtn" aria-expanded="false">背景</button><div id="bgPanel" hidden></div>
+    <div id="hang"><div id="board" aria-label="继续学习"></div></div></section>
+  <section class="bar">
+    <div class="pills" id="langFilter" role="radiogroup" aria-label="按语言筛选"></div>
+    <input id="q" type="search" placeholder="搜索章节，例如 指针、所有权、注意力" autocomplete="off" spellcheck="false">
+    <button class="flat" id="addSite">添加网站</button>
+  </section>
+  <section id="hits" hidden></section>
+  <section id="lines"></section>
+</main>
+
+<main id="study" class="page" hidden>
+  <aside id="drawer">
+    <div class="tabs" id="drawerTabs"><button data-d="toc">目录</button><button data-d="outline">本页大纲</button><button data-d="blocks">代码块</button></div>
+    <div id="drawerBody"></div>
+  </aside>
+  <section id="left">
+    <div class="tool" id="readTool">
+      <button class="ic" id="tDrawer" title="显示或隐藏目录">☰</button>
+      <button class="ic" id="tBack" title="后退（Alt+←）">←</button>
+      <button class="ic" id="tFwd" title="前进（Alt+→）">→</button>
+      <button class="ic" id="tReload" title="重新加载">↻</button>
+      <span id="pageTitle"></span>
+      <button class="ic" id="tZoomOut" title="缩小（Ctrl+-）">A−</button>
+      <button class="ic" id="tZoomIn" title="放大（Ctrl+=）">A+</button>
+      <button class="ic" id="tExt" title="在系统浏览器中打开">↗</button>
+    </div>
+    <div class="rail" id="rail"><i></i></div>
+    <div id="reader"><img id="snap" alt="" hidden><div id="readerMsg" hidden></div></div>
+    <div class="tool" id="stationBar">
+      <button class="step" id="prevCh"></button>
+      <button class="done" id="doneCh"></button>
+      <button class="step next" id="nextCh"></button>
+    </div>
+  </section>
+  <div class="split" id="splitX" role="separator" aria-orientation="vertical" tabindex="0" aria-label="调整左右宽度"></div>
+  <section id="right"><canvas class="scene" id="sceneR" aria-hidden="true" hidden></canvas>
+    <div class="tool dark" id="codeTool">
+      <div class="pills small" id="langPick" role="radiogroup" aria-label="语言"></div>
+      <div class="grow"></div>
+      <label class="skew s" id="strictWrap" title="打开更多警告，并在发生未定义行为时立即停下"><input type="checkbox" id="strictTgl"><span data-on="严格" data-off="普通"></span></label>
+      <button id="runBtn"><i></i><span>运行</span><kbd></kbd></button>
+    </div>
+    <div class="tool dark files" id="fileTabs"></div>
+    <div id="editor"></div>
+    <div class="split h" id="splitY" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整上下高度"></div>
+    <div id="bottom">
+      <div class="tabs dark" id="botTabs"><button data-b="term">输出</button><button data-b="test">测试用例</button><button data-b="prob">问题</button><button data-b="note">笔记</button><button data-b="shell">命令行</button><span class="grow"></span><span id="runInfo"></span></div>
+      <div id="paneTerm" class="pane"></div>
+      <div id="paneTest" class="pane" hidden></div>
+      <div id="paneProb" class="pane" hidden></div>
+      <div id="paneNote" class="pane" hidden><textarea id="note" spellcheck="false" placeholder="这一章的笔记。自动保存到代码文件夹里的 notes.md。"></textarea></div>
+      <div id="paneShell" class="pane" hidden></div>
+    </div>
+  </section>
+</main>
+
+<main id="env" class="page" hidden></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/xterm/xterm.js"></script>
+<script src="vendor/xterm/addon-fit.js"></script>
+<script src="vendor/monaco/vs/loader.js"></script>
+<script src="scene.js"></script>
+<script src="starters.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
