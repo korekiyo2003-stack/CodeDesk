@@ -80,4 +80,6 @@ install/       安装脚本和下载清单（packages.txt，含 SHA-256）
 tools/         生成教程目录、整理前端依赖
 ```
 
-第三方组件及许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+## 许可
+
+本项目的代码、图标和背景画采用 [MIT 许可证](LICENSE)。教程的目录与正文版权归各自作者，以上表的许可为准。第三方组件见 [THIRD_PARTY.md](THIRD_PARTY.md)。
