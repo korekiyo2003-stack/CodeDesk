@@ -413,7 +413,7 @@ desk.on('run:event', ({ type, d }) => {
   if (d.stopped) { say('已停止', 33); info('已停止', '#ffc857'); return; }
   if (d.compileFailed) { say('编译没有通过，“问题”里可以点击跳到出错的行', 31); info(`编译失败，用时 ${ms(d.compileMs)}`, '#ff8d7d'); return; }
   const t = (d.compileMs ? `编译 ${ms(d.compileMs)}，` : '') + `运行 ${ms(d.runMs)}`;
-  if (d.code === 0 && !d.hint) { info(`正常结束，${t}`, '#3cc794'); say(`正常结束，返回值 0`, 90); } else { say(d.hint || `程序返回 ${d.code}`, 31); info(`返回值 ${d.code}，${t}`, '#ff8d7d'); }
+  if (d.code === 0 && !d.hint) { info(`正常结束，${t}`, '#3cc794'); say(`正常结束，返回值 0`, 90); } else { say(d.hint || `程序返回 ${d.code}`, 31); info(`${d.signal ? `被信号 ${d.signal} 终止` : `返回值 ${d.code}`}，${t}`, '#ff8d7d'); }
 });
 function drawProblems(list) {
   if (monacoReady && window.monaco && file) for (const m of [file]) monaco.editor.setModelMarkers(m.model, 'run', list.filter((p) => p.file === m.name).map((p) => { const line = Math.min(p.line, m.model.getLineCount()); return { startLineNumber: line, startColumn: p.col > 1 ? p.col : m.model.getLineFirstNonWhitespaceColumn(line) || 1, endLineNumber: line, endColumn: m.model.getLineMaxColumn(line), message: p.msg, severity: { error: 8, warning: 4, info: 2 }[p.sev] }; }));

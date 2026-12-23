@@ -144,7 +144,7 @@ async function run(o, sendRaw) {
   p.onData((d) => { tail = (tail + d).slice(-60000); send('data', d); });
   p.onExit(({ exitCode, signal }) => {
     if (current === me) current = null;
-    send('exit', { code: exitCode, stopped: me.stopped, runMs: performance.now() - t0, compileMs: cms, hint: me.stopped ? null : explain(exitCode, signal), problems: [...problems, ...diagnose(tail, lang === 'python' || lang === 'rust' ? lang : 'none-', o.name)] });
+    send('exit', { code: exitCode, signal: signal || 0, stopped: me.stopped, runMs: performance.now() - t0, compileMs: cms, hint: me.stopped ? null : explain(exitCode, signal), problems: [...problems, ...diagnose(tail, lang === 'python' || lang === 'rust' ? lang : 'none-', o.name)] });
   });
 }
 function stop() { if (current) current.stop(); }
