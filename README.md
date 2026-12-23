@@ -19,30 +19,32 @@
 
 ## 安装
 
-先取得源码，在源码文件夹里执行一条命令。脚本会下载需要的文件，逐个核对 SHA-256，最后自动运行一遍五种语言的自检。再执行一次就是更新，代码和进度不会丢。
+打开终端，粘贴一条命令。脚本会下载需要的文件，逐个核对 SHA-256，最后自动运行一遍各语言的自检。以后再执行同一条命令就是更新，代码和进度不会丢。
 
 **Mac**（macOS 13 以上，Apple 芯片或 Intel）
 
 ```bash
-git clone https://github.com/korekiyo2003-stack/CodeDesk.git && cd CodeDesk
-bash install/mac.sh
+curl -fsSL https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.sh | bash
 ```
 
-程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
+程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。不需要管理员密码，请预留 2 GB 空间，装 PyTorch 再加 1.5 GB。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
 
-**Windows**（64 位，Windows 10 以上）
+**Windows**（64 位，Windows 10 以上，在 PowerShell 里执行）
 
 ```powershell
-git clone https://github.com/korekiyo2003-stack/CodeDesk.git; cd CodeDesk
-powershell -ExecutionPolicy Bypass -File install\windows.ps1 -Dir D:\Apps\CodeDesk
+$env:CODEDESK_DIR = 'D:\Apps\CodeDesk'   # 想装到的文件夹，可改
+irm https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.ps1 | iex
 ```
 
-所有内容都在 `-Dir` 指定的文件夹里，不写注册表，不改 PATH。
+所有内容都在这一个文件夹里，不写注册表，不改 PATH。
+
+想先看脚本再运行，可以克隆仓库后执行 `bash install/mac.sh`，或 `powershell -ExecutionPolicy Bypass -File install\windows.ps1 -Dir D:\Apps\CodeDesk`。
 
 **Linux**（需要 Node.js 22 以上、gcc、g++、make、python3）
 
 ```bash
-cd app && npm install && npm start
+git clone https://github.com/korekiyo2003-stack/CodeDesk.git
+cd CodeDesk/app && npm install && npm start
 ```
 
 代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。
