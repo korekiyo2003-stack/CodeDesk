@@ -16,7 +16,8 @@ const Lsp = (() => {
   /* 连接 */
   const pyConf = () => ({ pythonPath: pyPath || undefined, analysis: { typeCheckingMode: 'off', diagnosticMode: 'openFilesOnly', autoSearchPaths: true, useLibraryCodeForTypes: true, autoImportCompletions: true, ...(S0.python && S0.python.i.stubs ? { extraPaths: [S0.python.i.stubs] } : {}) } });
   const rustConf = () => { const { i, docs } = S0.rust; return { linkedProjects: [{ sysroot: i.sysroot, sysroot_src: i.rustSrc || undefined, crates: [...docs.keys()].map((u) => ({ root_module: pathOf(i, u), edition: '2024', deps: [], cfg: [], env: {}, is_workspace_member: true })) }], checkOnSave: true, check: { overrideCommand: [i.rustc, '--edition', '2024', '--error-format=json', '--emit=metadata', '-o', i.nul, '$saved_file'] }, inlayHints: { typeHints: { enable: true }, chainingHints: { enable: true }, parameterHints: { enable: false } }, cargo: { buildScripts: { enable: false } }, procMacro: { enable: false } }; };
-  const pathOf = (i, uri) => i.dir + i.sep + uri.slice(root.length + 1).split('/').join(i.sep);
+  // 路径直接从网址换算，保证盘符大小写和语言服务看到的一致（编辑器会把 D: 写成 d:）
+  const pathOf = (_i, uri) => { const p = decodeURIComponent(uri.replace(/^file:\/\//, '')); return isWin ? p.slice(1).replace(/\//g, '\\') : p; };
   const conf = (id, section) => { if (id === 'python') return section === 'python' ? pyConf() : section === 'python.analysis' ? pyConf().analysis : {}; if (id === 'rust') return rustConf(); return null; };
   const post = (id, m) => call('lsp:send', id, { jsonrpc: '2.0', ...m });
   const notify = (id, method, params) => post(id, { method, params });

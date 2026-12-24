@@ -23,7 +23,8 @@ const LIVE = [
   ['提示 Rust', 'rust', 'main.rs', 'rust', 'fn main() {\n    let v: Vec<i32> = Vec::new();\n    v.nope();\n}\n', /nope/],
 ];
 function live(key, [label, id, name, lang, code, want]) {
-  const t0 = Date.now(), file = F.write(key, name, code), uri = pathToFileURL(file).href, seen = []; let n = 1, i = null, end;
+  // 盘符写成编辑器用的形式（d%3A），和实际使用时一致
+  const t0 = Date.now(), file = F.write(key, name, code).replace(/^[A-Z]:/, (d) => d.toLowerCase()), uri = pathToFileURL(file).href.replace(/^file:\/\/\/([a-z]):/i, (_m, d) => `file:///${d.toLowerCase()}%3A`), seen = []; let n = 1, i = null, end;
   const done = new Promise((r) => (end = (ok, detail) => { LSP.stop(id); r({ label, ok, ms: Date.now() - t0, detail }); }));
   const say = (m) => LSP.send(id, { jsonrpc: '2.0', ...m });
   const conf = () => (id === 'rust' ? { linkedProjects: [{ sysroot: i.sysroot, sysroot_src: i.rustSrc || undefined, crates: [{ root_module: file, edition: '2024', deps: [], cfg: [] }] }], check: { overrideCommand: [i.rustc, '--edition', '2024', '--error-format=json', '--emit=metadata', '-o', i.nul, '$saved_file'] }, cargo: { buildScripts: { enable: false } }, procMacro: { enable: false } } : { pythonPath: i.python });
