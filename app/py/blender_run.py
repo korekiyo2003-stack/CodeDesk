@@ -10,6 +10,7 @@ import time
 import traceback
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 src, out = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -51,17 +52,27 @@ def bounds(scene):
         return None
     low = Vector(min(p[i] for p in points) for i in range(3))
     high = Vector(max(p[i] for p in points) for i in range(3))
-    return (low + high) / 2, max((high - low).length / 2, 0.01)
+    return (low + high) / 2, max((high - low).length / 2, 0.01), points
 
 
-def add_missing(scene, center, radius):
-    """场景没有相机或灯光时补上预览用的。它们只影响这张预览图，不写进 .blend。"""
+def in_frame(scene, points):
+    """现有相机能不能看到全部物体。新场景自带的相机常常拍不全。"""
+    bpy.context.view_layer.update()
+    views = [world_to_camera_view(scene, scene.camera, p) for p in points]
+    return all(v.z > 0 and 0 <= v.x <= 1 and 0 <= v.y <= 1 for v in views)
+
+
+def add_missing(scene, center, radius, points):
+    """没有灯光、没有相机或相机拍不全时，补上预览用的。它们只影响这张预览图，不写进 .blend。"""
     added = []
-    if scene.camera is None:
+    if scene.camera is None or not in_frame(scene, points):
         data = bpy.data.cameras.new("CodeDesk 预览相机")
         cam = bpy.data.objects.new(data.name, data)
         way = Vector((1, -1.25, 0.8)).normalized()
-        cam.location = center + way * radius / math.sin(data.angle_y / 2 if data.angle_y else 0.35) * 1.05
+        r = scene.render
+        wide, tall = r.resolution_x * r.pixel_aspect_x, r.resolution_y * r.pixel_aspect_y
+        half = math.atan(math.tan(data.angle / 2) * min(wide, tall) / max(wide, tall))  # 画面较窄一边的半视角
+        cam.location = center + way * radius / math.sin(half) * 1.05
         cam.rotation_euler = (-way).to_track_quat("-Z", "Y").to_euler()
         data.clip_end = max(1000, radius * 20)
         scene.collection.objects.link(cam)

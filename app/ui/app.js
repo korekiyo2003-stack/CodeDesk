@@ -182,7 +182,8 @@ async function removeSite(c) {
 /* ---------- 学习台：阅读 ---------- */
 async function start(c, i, resume) {
   await flushFile();
-  C = c; const p = prog(c.id); const x = c.flat[i];
+  C = c; cur = i; // 两个一起换：旧下标可能超出新课程的章节数
+  const p = prog(c.id), x = c.flat[i];
   const same = resume && p.url && p.u === norm(x.u);
   $('#study').style.setProperty('--k', K(c.lang));
   $('#readerMsg').hidden = true;

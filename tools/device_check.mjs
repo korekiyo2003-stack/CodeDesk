@@ -3,7 +3,8 @@
 // 临时文件夹里放 toolchains（可以是指向真实文件夹的链接）和 data/library.json，这样不会动到平时的进度和代码。
 import { spawn } from 'node:child_process'; import { writeFileSync } from 'node:fs';
 const [exe, home] = process.argv.slice(2), port = 9377, sleep = (n) => new Promise((r) => setTimeout(r, n));
-const app = spawn(exe, ['--remote-debugging-port=' + port], { env: { ...process.env, CODEDESK_HOME: home }, stdio: 'ignore' });
+// 窗口被别的窗口挡住时系统会让它停止刷新，封面就画不出来，所以关掉遮挡判定
+const app = spawn(exe, ['--remote-debugging-port=' + port, '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows'], { env: { ...process.env, CODEDESK_HOME: home }, stdio: 'ignore' });
 const list = async () => { try { return await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { return []; } };
 let t; for (let i = 0; i < 80 && !t; i++) { await sleep(500); t = (await list()).find((x) => x.url.startsWith('app://ui')); }
 if (!t) { console.log('界面没有启动'); app.kill(); process.exit(1); }
@@ -23,7 +24,7 @@ const done = (ms) => until('return !running', ms);
 await until('return typeof S==="object"&&!!env&&!!monaco'); await sleep(1500);
 ok('环境', true, await js('return {ver:VERSION,lsp:Lsp.status().has,sel:env.selected}'));
 await js(`go('lib')`); await sleep(8000); await shot('lib');
-ok('资料页', await js(`return document.querySelectorAll('.book').length`) > 0, await js(`return {books:Lib.books().length,missing:Lib.books().filter(b=>b.missing).length,sites:Lib.sites().length,tools:Lib.tools().length,toolsMissing:Lib.tools().filter(b=>b.missing).map(b=>b.name),cats:[...new Set(Lib.books().map(b=>b.category))].length,covers:[...document.querySelectorAll('.cov img')].filter(i=>i.naturalWidth>0).length,icons:[...document.querySelectorAll('.ico img')].filter(i=>i.naturalWidth>0).length}`));
+ok('资料页', await js(`return [...document.querySelectorAll('.cov img')].some(i=>i.naturalWidth>0)`), await js(`return {books:Lib.books().length,missing:Lib.books().filter(b=>b.missing).length,sites:Lib.sites().length,tools:Lib.tools().length,toolsMissing:Lib.tools().filter(b=>b.missing).map(b=>b.name),cats:[...new Set(Lib.books().map(b=>b.category))].length,covers:[...document.querySelectorAll('.cov img')].filter(i=>i.naturalWidth>0).length,icons:[...document.querySelectorAll('.ico img')].filter(i=>i.naturalWidth>0).length}`));
 await js(`const b=Lib.books().filter(b=>b.kind==='pdf'&&!b.missing).sort((a,b)=>b.size-a.size)[0];await Lib.read(b);return b.title`);
 ok('打开最大的 PDF', await until('return Object.values(S.books)[0].pages', 40000), await js('return {title:C.title,pages:Object.values(S.books)[0].pages,chapters:C.flat.length}')); await sleep(2500);
 await js('await jump(Math.min(3,C.flat.length-1))'); await sleep(2500); ok('按目录跳转', await js('return Lib.pageOf(status.url)===C.flat[cur].p'), await js('return status.url')); await shot('pdf');
