@@ -34,7 +34,7 @@ const Lsp = (() => {
         processId: i.pid, rootUri: root, workspaceFolders: [{ uri: root, name: 'workspace' }],
         initializationOptions: id === 'rust' ? rustConf() : id === 'c' ? { fallbackFlags: ['-std=c++23'] } : {},
         capabilities: {
-          general: { positionEncodings: ['utf-16'] }, window: { workDoneProgress: false }, workspace: { configuration: true, didChangeConfiguration: { dynamicRegistration: true }, workspaceFolders: true, workspaceEdit: { documentChanges: true } },
+          general: { positionEncodings: ['utf-16'] }, window: { workDoneProgress: id === 'rust' }, workspace: { configuration: true, didChangeConfiguration: { dynamicRegistration: true }, workspaceFolders: true, workspaceEdit: { documentChanges: true } },
           textDocument: {
             synchronization: { didSave: true }, publishDiagnostics: { relatedInformation: true, tagSupport: { valueSet: [1, 2] } },
             completion: { contextSupport: true, completionItem: { snippetSupport: true, documentationFormat: ['markdown'], insertReplaceSupport: true, labelDetailsSupport: true, resolveSupport: { properties: ['documentation', 'detail', 'additionalTextEdits'] } } },
@@ -57,6 +57,8 @@ const Lsp = (() => {
       return post(id, { id: msg.id, result });
     }
     if (msg.id != null) { const w = c.wait.get(msg.id); c.wait.delete(msg.id); if (w) w(msg.error ? null : msg.result ?? null); return; }
+    // rust-analyzer 读完项目之前收到的“已保存”不会触发检查，读完后补一次
+    if (msg.method === '$/progress' && id === 'rust' && msg.params.value.kind === 'end' && !/flycheck/.test(msg.params.token)) { clearTimeout(c.recheck); c.recheck = setTimeout(() => { if (file && S0.rust === c) flushFile().then(() => saved(file.model)); }, 400); return; }
     if (msg.method === 'textDocument/publishDiagnostics') show(id, msg.params);
   });
   function show(id, { uri, diagnostics }) {

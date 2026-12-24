@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const { app, shell } = require('electron');
 const P = require('./paths');
 const FILE = path.join(P.data, 'library.json');
@@ -98,7 +99,15 @@ module.exports = {
   removeBook(id) { const b = items.get(id), c = config(); if (b) c.books = c.books.filter((f) => f !== b.file); saveConfig(); return load(); },
   addTool(p) { const c = config(), name = path.basename(p).replace(/\.(exe|app|lnk|bat)$/i, ''); c.tools = c.tools.filter((t) => t.path !== p); c.tools.push({ id: name, name: name.charAt(0).toUpperCase() + name.slice(1), path: p }); saveConfig(); return load(); },
   removeTool(id) { const c = config(); c.tools = c.tools.filter((t) => cleanId(t.id || t.name) !== id); saveConfig(); return load(); },
-  async launch(id) { ready(); const t = tools.get(id); if (!t) throw new Error('没有这个软件'); const e = await shell.openPath(t.path); if (e) throw new Error(`${t.name} 没有打开：${e}`); },
+  async launch(id) {
+    ready(); const t = tools.get(id); if (!t) throw new Error('没有这个软件'); if (!exists(t.path)) throw new Error(`${t.name} 不在原来的位置`);
+    // 脚本和程序都以自己所在的文件夹为工作目录启动，很多启动脚本依赖这一点
+    if (P.isWin && /\.(exe|cmd|bat)$/i.test(t.path)) {
+      const ok = await new Promise((res) => { const dir = path.dirname(t.path), p = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"start "" /D "${dir}" "${t.path}""`], { cwd: dir, windowsHide: true, windowsVerbatimArguments: true, stdio: 'ignore' }); p.on('error', () => res(false)); p.on('exit', (c) => res(c === 0)); });
+      if (ok) return;
+    }
+    const e = await shell.openPath(t.path); if (e) throw new Error(`${t.name} 没有打开：${e}`);
+  },
   async openFile(id) { ready(); const b = items.get(id); if (!b) throw new Error('没有这份资料'); const e = await shell.openPath(b.file); if (e) throw new Error(e); },
   reveal(id) { ready(); const b = items.get(id); if (b) shell.showItemInFolder(b.file); },
   async icon(id) { ready(); const t = tools.get(id); if (!t || t.missing) return null; try { return (await app.getFileIcon(t.path, { size: 'large' })).toDataURL(); } catch { return null; } },

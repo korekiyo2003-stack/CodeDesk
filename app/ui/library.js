@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- 资料页：教材、文献、参考网站、外部软件 ---------- */
 const Lib = (() => {
-  let data = null, cat = '全部', word = '', pdfjs = null, busyCover = false; const queue = [], tried = new Set();
+  let data = null, more = false, cat = '全部', word = '', pdfjs = null, busyCover = false; const queue = [], tried = new Set();
   const HUE = ['--python', '--pytorch', '--c', '--cpp', '--rust', '--go'];
   const cats = () => [...new Set([...(data ? data.books : []), ...(data ? data.sites : [])].map((b) => b.category))];
   const color = (c) => { const i = cats().indexOf(c); return `var(${HUE[(i < 0 ? 0 : i) % HUE.length]})`; };
@@ -87,12 +87,13 @@ const Lib = (() => {
   }
   async function draw() {
     const box = $('#lib'); if (!data) { box.replaceChildren(h('div', {}, h('p', { class: 'meta' }, '正在读取'))); await load(); if (view !== 'lib') return; }
+    else { const was = JSON.stringify(data); load().then(() => { if (view === 'lib' && JSON.stringify(data) !== was) draw(); }); } // 清单可能已重新生成
     if (cat !== '全部' && !cats().includes(cat)) cat = '全部';
     const chips = h('div', { class: 'pills' }), q = h('input', { type: 'search', class: 'search', value: word, placeholder: '搜索书名、作者、说明', spellcheck: 'false', oninput: (e) => { word = e.target.value; shelves(); } });
     pills(chips, 'lc', [['全部', '全部', 'var(--ink)'], ...cats().map((c) => [c, c, color(c)])], cat, (v) => { cat = v; shelves(); });
     box.replaceChildren(h('div', {},
       h('div', { class: 'lib-h' }, h('h1', {}, '资料'), h('div', { class: 'actions' }, h('button', { class: 'flat', onclick: () => act('lib:addRoot') }, '添加文件夹'), h('button', { class: 'flat', onclick: () => act('lib:addBooks') }, '添加文件'), h('button', { class: 'flat', onclick: async () => { await load(); draw(); toast('已重新读取'); } }, '刷新'))),
-      h('section', { class: 'apps' }, data.tools.map(tile), h('button', { class: 'addapp', onclick: () => act('lib:addTool') }, '＋ 添加软件')),
+      h('section', { class: 'apps' }, (more ? data.tools : data.tools.slice(0, 9)).map(tile), data.tools.length > 9 ? h('button', { class: 'addapp', onclick: () => { more = !more; draw(); } }, more ? '收起' : `全部 ${data.tools.length} 个软件`) : '', h('button', { class: 'addapp', onclick: () => act('lib:addTool') }, '＋ 添加软件')),
       h('div', { class: 'bar' }, chips, q), h('div', { id: 'shelves' }),
       data.roots.length ? h('div', { class: 'roots' }, h('h2', {}, '资料文件夹'), data.roots.map((r) => h('div', {}, h('b', {}, r.title), h('code', {}, r.path), r.error ? h('span', { class: 'bad' }, r.error) : h('span', { class: 'meta' }, `${r.books} 份`), h('button', { class: 'flat', onclick: async () => { if (await confirmBox('移除 ' + r.title, '只是不再列出这个文件夹，里面的文件不会动。', '移除')) act('lib:removeRoot', r.path); } }, '移除')))) : ''));
     shelves(); if (queue.length) pump();
