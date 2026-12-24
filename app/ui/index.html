@@ -12,6 +12,9 @@
   <button class="mark" data-go="map" title="回到线路图"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M0 16h32" stroke="var(--focus)" stroke-width="6"/><circle cx="16" cy="16" r="11" fill="var(--cab)" stroke="#fff" stroke-width="4"/><path d="M13 11.5l5 4.5-5 4.5" fill="none" stroke="var(--focus)" stroke-width="3"/></svg><b>CodeDesk</b></button>
   <nav id="crumbs"></nav>
   <div class="grow"></div>
+  <button class="flat" id="jumpBtn">快速跳转 <kbd></kbd></button>
+  <button class="flat" data-go="lib">资料</button>
+  <button class="flat" data-go="log">记录</button>
   <button class="flat" data-go="env" id="envBtn">环境</button>
   <label class="skew" title="切换明暗"><input type="checkbox" id="themeTgl"><span data-on="夜" data-off="昼"></span></label>
 </header>
@@ -41,10 +44,13 @@
       <button class="ic" id="tFwd" title="前进（Alt+→）">→</button>
       <button class="ic" id="tReload" title="重新加载">↻</button>
       <span id="pageTitle"></span>
+      <button class="ic" id="tFind" title="在这一页里查找"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.5 10.5L15 15M6.5 12a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button class="ic" id="tPaper" title="阅读底色"><i></i></button>
       <button class="ic" id="tZoomOut" title="缩小（Ctrl+-）">A−</button>
       <button class="ic" id="tZoomIn" title="放大（Ctrl+=）">A+</button>
       <button class="ic" id="tExt" title="在系统浏览器中打开">↗</button>
     </div>
+    <form class="tool" id="findBar" hidden><input id="findIn" placeholder="在这一页里查找" spellcheck="false" autocomplete="off" aria-label="在这一页里查找"><span id="findN" role="status"></span><button type="button" class="ic" id="findPrev" title="上一个（Shift+Enter）">↑</button><button type="button" class="ic" id="findNext" title="下一个（Enter）">↓</button><button type="button" class="ic" id="findX" title="关闭（Esc）">×</button></form>
     <div class="rail" id="rail"><i></i></div>
     <div id="reader"><img id="snap" alt="" hidden><div id="readerMsg" hidden></div></div>
     <div class="tool" id="stationBar">
@@ -59,14 +65,17 @@
       <div class="pills small" id="langPick" role="radiogroup" aria-label="语言"></div>
       <div class="grow"></div>
       <label class="skew s" id="strictWrap" title="打开更多警告，并在发生未定义行为时立即停下"><input type="checkbox" id="strictTgl"><span data-on="严格" data-off="普通"></span></label>
+      <button id="dbgBtn" title="停在断点处，逐行执行并查看变量" hidden>调试</button>
       <button id="runBtn"><i></i><span>运行</span><kbd></kbd></button>
     </div>
     <div class="tool dark files" id="fileTabs"></div>
     <div id="editor"></div>
     <div class="split h" id="splitY" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整上下高度"></div>
     <div id="bottom">
-      <div class="tabs dark" id="botTabs"><button data-b="term">输出</button><button data-b="test">测试用例</button><button data-b="prob">问题</button><button data-b="note">笔记</button><button data-b="shell">命令行</button><span class="grow"></span><span id="runInfo"></span></div>
+      <div class="tabs dark" id="botTabs"><button data-b="term">输出</button><button data-b="fig">图像</button><button data-b="vars">变量</button><button data-b="test">测试用例</button><button data-b="prob">问题</button><button data-b="note">笔记</button><button data-b="shell">命令行</button><span class="grow"></span><span id="runInfo"></span></div>
       <div id="paneTerm" class="pane"></div>
+      <div id="paneFig" class="pane" hidden></div>
+      <div id="paneVars" class="pane" hidden></div>
       <div id="paneTest" class="pane" hidden></div>
       <div id="paneProb" class="pane" hidden></div>
       <div id="paneNote" class="pane" hidden><textarea id="note" spellcheck="false" placeholder="这一章的笔记。自动保存到代码文件夹里的 notes.md。"></textarea></div>
@@ -75,6 +84,8 @@
   </section>
 </main>
 
+<main id="lib" class="page" hidden></main>
+<main id="log" class="page" hidden></main>
 <main id="env" class="page" hidden></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -83,6 +94,11 @@
 <script src="vendor/monaco/vs/loader.js"></script>
 <script src="scene.js"></script>
 <script src="starters.js"></script>
+<script src="figures.js"></script>
+<script src="lsp.js"></script>
+<script src="debug.js"></script>
+<script src="library.js"></script>
 <script src="app.js"></script>
+<script src="palette.js"></script>
 </body>
 </html>

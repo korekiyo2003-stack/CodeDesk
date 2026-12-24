@@ -126,7 +126,7 @@ async function detect() {
     gpu = { name: name.out.trim().split('\n')[0], cuda: (smi.out.match(/CUDA[^:]*Version:\s*([\d.]+)/) || [])[1] || null };
   }
   if (isMac && process.arch === 'arm64') gpu = { name: 'Apple GPU', mps: true };
-  cache = { gcc: vc && { path: gcc, v: vc }, gxx: vx && { path: gxx, v: vx }, rustc: rustc && { path: rustc, v: vr }, cargo: cargo && { path: cargo, v: vg }, pythons: pys, gpu, clt, home: P.home };
+  cache = { gcc: vc && { path: gcc, v: vc }, gxx: vx && { path: gxx, v: vx }, rustc: rustc && { path: rustc, v: vr, sysroot: rustc && (await run(rustc, ['--print', 'sysroot'], { env: env() })).out.trim() }, cargo: cargo && { path: cargo, v: vg }, pythons: pys, gpu, clt, home: P.home };
   return { ...cache, selected: selected() };
 }
 function selected() {

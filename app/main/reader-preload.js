@@ -2,6 +2,8 @@
 // 注入到教程页面：在每个代码块上加“放进编辑器”按钮，并提取本页大纲。只读取页面，不执行页面给的代码。
 const { ipcRenderer } = require('electron');
 let blocks = [], heads = [], lastSent = '';
+// 本地 PDF 阅读页是软件自己的页面，用消息和它通信。教程网站没有这条通道
+const PDF = location.protocol === 'doc:' && location.host === 'book';
 
 const LANG = [[/(^|[\s-])(py|python3?|pycon|ipython3?)($|\s)/i, 'python'], [/(^|[\s-])(rust|rs)([\s,]|$)/i, 'rust'], [/(^|[\s-])(cpp|c\+\+|cxx|cc)($|\s)/i, 'cpp'], [/(^|[\s-])c($|\s)/i, 'c']];
 function langOf(pre) {
@@ -77,15 +79,31 @@ function scroller() {
   return best;
 }
 let st = null;
+/** 页面背景是否已经是深色 */
+function isDark() {
+  for (const e of [document.body, document.documentElement]) {
+    const m = e && /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(e).backgroundColor);
+    if (m && m[4] !== '0') return 0.3 * m[1] + 0.59 * m[2] + 0.11 * m[3] < 110;
+  }
+  return false;
+}
 addEventListener('DOMContentLoaded', () => {
+  if (PDF) {
+    addEventListener('message', (e) => { if (e.source !== window || !e.data || e.data.from !== 'viewer') return; const { type, data } = e.data; if (type === 'pdf') ipcRenderer.send('page:pdf', data); else if (type === 'found') ipcRenderer.send('page:found', data); else if (type === 'outline') ipcRenderer.send('page:outline', data); });
+    return;
+  }
+  let was = null; const look = () => { const d = isDark(); if (d !== was) { was = d; ipcRenderer.send('page:dark', d); } };
+  look(); addEventListener('load', () => { look(); setTimeout(look, 1200); });
   scan();
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
   addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const s = scroller(); if (s) ipcRenderer.send('page:scroll', s.scrollTop); }, 400); }, { capture: true, passive: true });
   addEventListener('click', later, true); // 切换语言标签后，重新识别可见代码块
 });
-ipcRenderer.on('reader:goto', (_e, i) => { if (heads[i]) heads[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+ipcRenderer.on('reader:pdf', (_e, d) => { if (PDF) postMessage({ from: 'desk', ...d }, location.origin); });
+ipcRenderer.on('reader:goto', (_e, i) => { if (PDF) return postMessage({ from: 'desk', cmd: 'goto', i }, location.origin); if (heads[i]) heads[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 ipcRenderer.on('reader:block', (_e, i) => { if (blocks[i]) blocks[i].scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 ipcRenderer.on('reader:scrollTo', (_e, y) => {
+  if (PDF) return;
   let n = 0; // 单页应用内容晚到，重试几次
   const go = () => { const s = scroller(); if (!s) return; s.scrollTop = y; if (Math.abs(s.scrollTop - y) > 4 && n++ < 12) setTimeout(go, 250); };
   go();

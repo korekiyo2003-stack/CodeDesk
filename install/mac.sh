@@ -36,7 +36,7 @@ f="$(get electron)"; ditto -x -k "$f" "$tmp/e"; rm -f "$f"
 app="$tmp/e/Electron.app"; res="$app/Contents/Resources"
 rm -f "$res/default_app.asar"
 mkdir -p "$res/app/node_modules/node-pty" "$res/app/ui/vendor/monaco" "$res/app/ui/vendor/xterm"
-cp -R "$src/app/main" "$src/app/package.json" "$res/app/"
+cp -R "$src/app/main" "$src/app/py" "$src/app/package.json" "$res/app/"
 for x in "$src"/app/ui/*; do [ "$(basename "$x")" = vendor ] || cp -R "$x" "$res/app/ui/"; done
 for n in node-pty monaco xterm addon-fit; do f="$(get $n)"; unpack "$f" "$tmp/$n"; done
 cp -R "$tmp/node-pty/package/lib" "$tmp/node-pty/package/package.json" "$tmp/node-pty/package/LICENSE" "$res/app/node_modules/node-pty/"
@@ -45,6 +45,12 @@ cp -R "$tmp/node-pty/package/prebuilds/darwin-${plat#mac-}" "$res/app/node_modul
 chmod +x "$res/app/node_modules/node-pty/prebuilds/darwin-${plat#mac-}/spawn-helper"
 cp -R "$tmp/monaco/package/min/vs" "$res/app/ui/vendor/monaco/vs"
 cp "$tmp/xterm/package/lib/xterm.js" "$tmp/xterm/package/css/xterm.css" "$tmp/addon-fit/package/lib/addon-fit.js" "$res/app/ui/vendor/xterm/"
+for n in pyright pdfjs; do f="$(get $n)"; unpack "$f" "$tmp/$n"; done
+rm -f "$tmp/pyright/package/dist/"*.map; mv "$tmp/pyright/package" "$res/app/node_modules/pyright"
+pj="$res/app/ui/vendor/pdfjs"; mkdir -p "$pj/build" "$pj/web"
+for x in cmaps standard_fonts wasm iccs LICENSE web/images web/pdf_viewer.css web/pdf_viewer.mjs build/pdf.min.mjs build/pdf.worker.min.mjs; do cp -R "$tmp/pdfjs/package/$x" "$pj/$x"; done
+f="$(get debugpy)"; unpack "$f" "$res/app/pylib"
+f="$(get bpy-stubs)"; unpack "$f" "$res/app/stubs"
 cp "$src/app/ui/icon.icns" "$res/codedesk.icns"
 mv "$app/Contents/MacOS/Electron" "$app/Contents/MacOS/CodeDesk"
 ver="$(plutil -extract version raw -o - "$src/app/package.json" 2>/dev/null || sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$src/app/package.json")"
@@ -88,6 +94,19 @@ done
 if [ -n "$py" ]; then echo "已有 $("$py" --version)：$py"; else
   f="$(get python)"; unpack "$f" "$tmp/py"; rm -rf "$home/toolchains/python"; mv "$tmp/py/python" "$home/toolchains/python"
   "$home/toolchains/python/bin/python3" --version
+fi
+
+# 智能提示用的组件。version 里记着校验值，升级时才重新下载
+sum_of() { awk -v p="$plat" -v n="$1" '($1==p||$1=="all")&&$2==n{print $4}' "$src/install/packages.txt"; }
+have() { [ "$(cat "$home/toolchains/$1/version" 2>/dev/null)" = "$(sum_of "$1")" ]; }
+if ! have rust-src; then
+  f="$(get rust-src)"; unpack "$f" "$tmp/rs"; rm -rf "$home/toolchains/rust-src"; mkdir -p "$home/toolchains/rust-src"
+  mv "$tmp"/rs/*/rust-src/lib/rustlib/src/rust/library "$home/toolchains/rust-src/library"; sum_of rust-src > "$home/toolchains/rust-src/version"
+fi
+if ! have rust-analyzer; then
+  f="$(get rust-analyzer)"; rm -rf "$home/toolchains/rust-analyzer"; mkdir -p "$home/toolchains/rust-analyzer/bin"
+  gunzip -c "$f" > "$home/toolchains/rust-analyzer/bin/rust-analyzer"; chmod +x "$home/toolchains/rust-analyzer/bin/rust-analyzer"; rm -f "$f"
+  "$home/toolchains/rust-analyzer/bin/rust-analyzer" --version && sum_of rust-analyzer > "$home/toolchains/rust-analyzer/version"
 fi
 
 say '4/4 自检'

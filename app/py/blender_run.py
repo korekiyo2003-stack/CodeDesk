@@ -1,0 +1,118 @@
+"""用 Blender 执行 CodeDesk 里的 bpy 脚本。
+
+命令：blender --background --factory-startup --python-exit-code 1 --python blender_run.py -- 脚本 图片文件夹
+脚本自己渲染过图片时直接采用；没有渲染时补一张预览图，并把场景存成 .blend，方便在 Blender 里打开。
+"""
+import math
+import os
+import sys
+import time
+import traceback
+
+import bpy
+from mathutils import Vector
+
+src, out = sys.argv[sys.argv.index("--") + 1:][:2]
+
+
+def run_user_script():
+    sys.argv = [src]
+    sys.path.insert(0, os.path.dirname(src))
+    with open(src, encoding="utf-8") as f:
+        code = compile(f.read(), src, "exec")
+    try:
+        exec(code, {"__name__": "__main__", "__file__": src, "__builtins__": __builtins__})
+    except SystemExit as e:
+        if e.code:
+            raise
+    except BaseException:
+        # 去掉本文件自己的那一层，让报错从用户的代码开始
+        kind, value, tb = sys.exc_info()
+        traceback.print_exception(kind, value, tb.tb_next or tb)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+
+
+def new_images(since):
+    ext = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+    folder = os.path.dirname(src)
+    return any(n.lower().endswith(ext) and os.path.getmtime(os.path.join(folder, n)) >= since for n in os.listdir(folder))
+
+
+def bounds(scene):
+    points = []
+    deps = bpy.context.evaluated_depsgraph_get()
+    for o in scene.objects:
+        if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT", "CURVES", "POINTCLOUD"} and not o.hide_render:
+            e = o.evaluated_get(deps)
+            points += [e.matrix_world @ Vector(c) for c in e.bound_box]
+    if not points:
+        return None
+    low = Vector(min(p[i] for p in points) for i in range(3))
+    high = Vector(max(p[i] for p in points) for i in range(3))
+    return (low + high) / 2, max((high - low).length / 2, 0.01)
+
+
+def add_missing(scene, center, radius):
+    """场景没有相机或灯光时补上预览用的。它们只影响这张预览图，不写进 .blend。"""
+    added = []
+    if scene.camera is None:
+        data = bpy.data.cameras.new("CodeDesk 预览相机")
+        cam = bpy.data.objects.new(data.name, data)
+        way = Vector((1, -1.25, 0.8)).normalized()
+        cam.location = center + way * radius / math.sin(data.angle_y / 2 if data.angle_y else 0.35) * 1.05
+        cam.rotation_euler = (-way).to_track_quat("-Z", "Y").to_euler()
+        data.clip_end = max(1000, radius * 20)
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+        added.append(cam)
+    if not any(o.type == "LIGHT" for o in scene.objects):
+        data = bpy.data.lights.new("CodeDesk 预览灯光", "SUN")
+        data.energy = 3
+        data.angle = 0.2
+        sun = bpy.data.objects.new(data.name, data)
+        sun.rotation_euler = (math.radians(50), 0, math.radians(35))
+        scene.collection.objects.link(sun)
+        added.append(sun)
+    return added
+
+
+def preview(scene):
+    r = scene.render
+    keep = (r.filepath, r.resolution_percentage, r.engine, r.image_settings.file_format, scene.cycles.samples)
+    r.filepath = os.path.join(out, "001.png")
+    r.image_settings.file_format = "PNG"
+    r.resolution_percentage = min(100, max(1, round(100 * 960 / max(r.resolution_x, r.resolution_y))))
+    # EEVEE 需要显卡。显卡不可用时改用 Cycles 的处理器渲染，画面相近，只是慢一些
+    engines = [r.engine] if r.engine == "CYCLES" else [r.engine, "CYCLES"]
+    if not bpy.app.binary_path or (sys.platform.startswith("linux") and not os.environ.get("DISPLAY")):
+        engines = ["CYCLES"]
+    for engine in engines:
+        r.engine = engine
+        scene.cycles.samples = min(scene.cycles.samples, 48)
+        scene.cycles.use_denoising = True
+        try:
+            bpy.ops.render.render(write_still=True)
+            break
+        except RuntimeError as e:
+            print(f"{engine} 渲染失败：{e}")
+    r.filepath, r.resolution_percentage, r.engine, r.image_settings.file_format, scene.cycles.samples = keep
+
+
+started = time.time() - 1
+run_user_script()
+scene = bpy.context.scene
+blend = os.path.join(out, "scene.blend")
+bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, check_existing=False)
+if not new_images(started):
+    found = bounds(scene)
+    if found:
+        print("没有调用渲染，下面生成一张预览图", flush=True)
+        added = add_missing(scene, *found)
+        preview(scene)
+        for o in added:
+            bpy.data.objects.remove(o)
+    else:
+        print("场景里没有可见物体，没有生成预览图")
+sys.stdout.flush()

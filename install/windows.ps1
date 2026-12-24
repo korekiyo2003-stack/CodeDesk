@@ -38,7 +38,7 @@ try {
   Remove-Item "$tmp\e\resources\default_app.asar" -ErrorAction SilentlyContinue
   Rename-Item "$tmp\e\electron.exe" 'CodeDesk.exe'
   $app = "$tmp\e\resources\app"
-  Copy-Tree "$src\app" $app @('/XD', 'node_modules', 'vendor')
+  Copy-Tree "$src\app" $app @('/XD', 'node_modules', 'vendor', 'pylib', 'stubs')
   foreach ($n in 'node-pty', 'monaco', 'xterm', 'addon-fit') { Expand-Pkg $n "$tmp\$n" }
   $np = "$app\node_modules\node-pty"
   Copy-Tree "$tmp\node-pty\package\lib" "$np\lib"
@@ -47,6 +47,13 @@ try {
   Copy-Tree "$tmp\monaco\package\min\vs" "$app\ui\vendor\monaco\vs"
   New-Item -ItemType Directory -Force "$app\ui\vendor\xterm" | Out-Null
   Copy-Item "$tmp\xterm\package\lib\xterm.js", "$tmp\xterm\package\css\xterm.css", "$tmp\addon-fit\package\lib\addon-fit.js" "$app\ui\vendor\xterm"
+  foreach ($n in 'pyright', 'pdfjs') { Expand-Pkg $n "$tmp\$n" }
+  Copy-Tree "$tmp\pyright\package" "$app\node_modules\pyright" @('/XF', '*.map')
+  $pj = "$app\ui\vendor\pdfjs"; $from = "$tmp\pdfjs\package"
+  foreach ($x in 'cmaps', 'standard_fonts', 'wasm', 'iccs', 'web\images') { Copy-Tree "$from\$x" "$pj\$x" }
+  New-Item -ItemType Directory -Force "$pj\build" | Out-Null
+  Copy-Item "$from\LICENSE" $pj; Copy-Item "$from\web\pdf_viewer.css", "$from\web\pdf_viewer.mjs" "$pj\web"; Copy-Item "$from\build\pdf.min.mjs", "$from\build\pdf.worker.min.mjs" "$pj\build"
+  Expand-Pkg debugpy "$app\pylib"; Expand-Pkg bpy-stubs "$app\stubs"
   if (Test-Path "$Dir\resources\app") { Remove-Item "$Dir\resources\app" -Recurse -Force }
   Copy-Tree "$tmp\e" $Dir
   Copy-Item "$src\app\使用说明.md" $Dir
@@ -71,6 +78,14 @@ try {
     Move-Item "$tmp\rust" "$tc\rust"
   }
   & "$tc\rust\bin\rustc.exe" --version
+  # 智能提示用的组件。version 里记着校验值，升级时才重新下载
+  function Test-Have($n) { $v = "$tc\$n\version"; (Test-Path $v) -and ((Get-Content $v -Raw).Trim() -eq ($list | Where-Object n -eq $n).sum) }
+  function Set-Tool($n, $from, $to) { if (Test-Path "$tc\$n") { Remove-Item "$tc\$n" -Recurse -Force }; Copy-Tree $from ("$tc\$n\$to".TrimEnd('\')) @('/XF', '*.pdb'); [IO.File]::WriteAllText("$tc\$n\version", ($list | Where-Object n -eq $n).sum) }
+  if (-not (Test-Have 'rust-src')) { Expand-Pkg rust-src "$tmp\rs"; Set-Tool rust-src (Get-Item "$tmp\rs\*\rust-src\lib\rustlib\src\rust\library").FullName 'library' }
+  if (-not (Test-Have 'rust-analyzer')) { Expand-Pkg rust-analyzer "$tmp\ra"; Set-Tool rust-analyzer "$tmp\ra" 'bin' }
+  if (-not (Test-Have 'clangd')) { Expand-Pkg clangd "$tmp\cl"; Set-Tool clangd (Get-Item "$tmp\cl\clangd_*").FullName '' }
+  & "$tc\rust-analyzer\bin\rust-analyzer.exe" --version
+  & "$tc\clangd\bin\clangd.exe" --version | Select-Object -First 1
   $py = Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'WindowsApps' } | ForEach-Object { $_.Source } |
     Where-Object { (& $_ --version 2>&1) -match '^Python 3\.1[0-4]\.' } | Select-Object -First 1
   if ($py) { Write-Host "已有 $py" }

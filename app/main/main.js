@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, protocol, net, dialog, shell, nativeTheme, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, dialog, shell, nativeTheme, session, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -10,9 +10,18 @@ const store = require('./store');
 const F = require('./files');
 const T = require('./toolchains');
 const R = require('./runner');
+const G = require('./figures');
+const L = require('./library');
+const LSP = require('./lsp');
+const D = require('./debug');
+const docs = require('./docs');
+const update = require('./update');
 const createReader = require('./reader');
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  { scheme: 'doc', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
 if (!app.requestSingleInstanceLock()) app.quit();
 let win = null, reader = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -39,7 +48,7 @@ function create() {
   win.loadURL('app://ui/index.html');
 }
 
-handle('boot', () => ({ state: store.load(), catalog: JSON.parse(fs.readFileSync(path.join(UI, 'catalog.json'), 'utf8')), win: P.isWin, mac: P.isMac, home: P.home }));
+handle('boot', () => ({ state: store.load(), catalog: JSON.parse(fs.readFileSync(path.join(UI, 'catalog.json'), 'utf8')), win: P.isWin, mac: P.isMac, home: P.home, root: pathToFileURL(P.workspace).href, version: app.getVersion() }));
 handle('state:save', (s) => { const w = (store.get().settings || {}).window; if (s && s.settings && w) s.settings.window = w; store.save(s); });
 handle('theme', (t) => { nativeTheme.themeSource = t === 'dark' ? 'dark' : 'light'; });
 handle('open:home', () => shell.openPath(P.workspace));
@@ -74,6 +83,41 @@ handle('env:installTorch', async () => {
   installing = true;
   try { const r = await R.install(plan.steps, (type, d) => send('install:event', { type, d })); await T.detect(); return { ...r, channel: plan.channel }; } finally { installing = false; }
 });
+// 图像
+const image = (id) => { const f = G.file(id); if (!f || !fs.existsSync(f)) throw new Error('这张图已被清理，请再运行一次'); return f; };
+handle('fig:open', (id) => shell.openPath(image(id)));
+handle('fig:save', async (id, name) => {
+  const f = image(id), ext = path.extname(f), r = await dialog.showSaveDialog(win, { title: '保存图片', defaultPath: path.join(app.getPath('pictures'), String(name).replace(/[\\/:*?"<>|]/g, '_') + ext) });
+  if (r.canceled) return false; fs.copyFileSync(f, r.filePath); return true;
+});
+handle('fig:blend', (id, key, name) => R.openBlend(id, key, name));
+
+// 资料
+const pickPath = async (title, properties, filters) => { const r = await dialog.showOpenDialog(win, { title, properties, filters }); return r.canceled ? null : r.filePaths; };
+handle('lib:load', () => L.load());
+handle('lib:addRoot', async () => { const r = await pickPath('选择放教材和文献的文件夹', ['openDirectory']); return r && L.addRoot(r[0]); });
+handle('lib:removeRoot', (d) => L.removeRoot(d));
+handle('lib:addBooks', async () => { const r = await pickPath('选择教材或文献', ['openFile', 'multiSelections'], [{ name: 'PDF 或网页', extensions: ['pdf', 'html', 'htm', 'epub'] }]); return r && L.addBooks(r); });
+handle('lib:removeBook', (id) => L.removeBook(id));
+handle('lib:addTool', async () => { const r = await pickPath('选择软件', ['openFile'], P.isWin ? [{ name: '程序', extensions: ['exe', 'bat', 'lnk'] }] : []); return r && L.addTool(r[0]); });
+handle('lib:removeTool', (id) => L.removeTool(id));
+handle('lib:launch', (id) => L.launch(id)); handle('lib:icon', (id) => L.icon(id));
+handle('lib:openFile', (id) => L.openFile(id)); handle('lib:reveal', (id) => L.reveal(id));
+const COVERS = path.join(P.cache, 'covers'); const coverFile = (id) => { if (!/^[a-z0-9-]{1,48}$/.test(id)) throw new Error('编号不合法'); return path.join(COVERS, id + '.jpg'); };
+handle('lib:cover', (id, bytes) => { fs.mkdirSync(COVERS, { recursive: true }); fs.writeFileSync(coverFile(id), Buffer.from(bytes)); });
+
+// 智能提示与调试
+handle('lsp:start', (id) => LSP.start(id, (d) => send('lsp:msg', d)));
+handle('lsp:send', (id, m) => LSP.send(id, m)); handle('lsp:stop', (id) => LSP.stop(id)); handle('lsp:available', async () => { if (!T.get()) await T.detect(); return LSP.available(); });
+const DAP = new Set(['continue', 'next', 'stepIn', 'stepOut', 'pause', 'stackTrace', 'scopes', 'variables', 'evaluate', 'threads']);
+handle('debug:do', (c, a) => { if (!DAP.has(c)) throw new Error('未知调试命令'); return D.request(c, a); });
+handle('debug:breaks', (key, name, lines) => D.active() && D.setBreakpoints(F.fileOf(key, name), lines));
+
+// 笔记汇总与检索
+handle('notes:all', () => F.notes());
+handle('update:check', () => update.check());
+handle('update:open', () => shell.openExternal(update.PAGE));
+
 const selftest = require('./selftest');
 handle('env:selftest', () => selftest());
 
@@ -81,15 +125,20 @@ handle('reader', async (cmd, ...a) => { if (!reader || !(cmd in reader) || cmd =
 
 app.whenReady().then(async () => {
   if (process.argv.includes('--selftest')) { // 命令行自检：逐个语言真实编译运行，结果写到 data/selftest.json
-    store.load(); await T.detect(); const r = { env: T.get(), selected: T.selected(), results: await selftest() };
+    store.load(); R.preparePy(); await T.detect(); const r = { version: app.getVersion(), env: T.get(), selected: T.selected(), results: await selftest() };
     fs.writeFileSync(path.join(P.data, 'selftest.json'), JSON.stringify(r, null, 1)); app.exit(r.results.every((x) => x.ok) ? 0 : 1); return;
   }
   protocol.handle('app', (req) => {
-    if (new URL(req.url).pathname === '/__bg') return fs.existsSync(BG) ? new Response(fs.readFileSync(BG)) : new Response('', { status: 404 });
-    const f = path.normalize(path.join(UI, decodeURIComponent(new URL(req.url).pathname)));
+    const at = new URL(req.url).pathname;
+    if (at.startsWith('/__fig/')) return G.response(at.slice(7));
+    if (at.startsWith('/__book/')) return docs.book(at.slice(8), req);
+    if (at.startsWith('/__cover/')) { try { return new Response(fs.readFileSync(coverFile(at.slice(9))), { headers: { 'content-type': 'image/jpeg' } }); } catch { return new Response(''); } } // 还没有封面，由界面去画
+    if (at === '/__bg') return fs.existsSync(BG) ? new Response(fs.readFileSync(BG)) : new Response('', { status: 404 });
+    const f = path.normalize(path.join(UI, decodeURIComponent(at)));
     if (!f.startsWith(UI + path.sep)) return new Response('', { status: 403 });
     return net.fetch(pathToFileURL(f).toString());
   });
-  store.load(); R.clearBuild(); create();
+  session.fromPartition('persist:reader').protocol.handle('doc', docs.handler);
+  store.load(); R.clearBuild(); R.preparePy(); create();
 });
-app.on('window-all-closed', () => { R.stop(); R.closeShell(); store.flush(); app.quit(); });
+app.on('window-all-closed', () => { R.stop(); R.closeShell(); LSP.stopAll(); D.close(); store.flush(); app.quit(); });

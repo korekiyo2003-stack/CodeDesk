@@ -20,6 +20,8 @@ const NAME = { python: 'Python', pytorch: 'PyTorch', c: 'C', cpp: 'C++', rust: '
 const EXT = { py: 'python', c: 'c', h: 'c', cpp: 'cpp', hpp: 'cpp', rs: 'rust' };
 const K = (l) => `var(--${l})`;
 let S, BASE, courses = [], view = 'map', filter = 'all', env = null, open = null;
+let isWin = false, VERSION = '';
+window.courseList = () => courses;
 let C = null, cur = 0;                       // 当前课程与章节下标
 let outline = { heads: [], blocks: [] }, drawerTab = 'toc', botTab = 'term';
 
@@ -27,7 +29,7 @@ let outline = { heads: [], blocks: [] }, drawerTab = 'toc', botTab = 'term';
 const save = () => call('state:save', S);
 function setup() {
   S.settings ||= {}; S.courses ||= {}; S.custom ||= []; S.tests ||= {}; S.lastFile ||= {};
-  courses = [...BASE, ...S.custom].map((c) => {
+  courses = [...BASE, ...S.custom, ...Lib.courses()].map((c) => {
     const flat = c.sections.flatMap((s, si) => s.c.map((x) => ({ ...x, si })));
     const top = flat.filter((x) => !x.d);
     const units = c.sections.length >= 8 ? c.sections.map((s) => ({ t: s.t, c: s.c })) : top.map((x, i) => {
@@ -56,11 +58,14 @@ addEventListener('unhandledrejection', (e) => oops(e.reason));
 /* ---------- 页面切换 ---------- */
 function go(v) {
   view = v;
-  for (const n of ['map', 'study', 'env']) $('#' + n).hidden = n !== v;
+  document.querySelectorAll('#top .flat[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === v));
+  for (const n of ['map', 'study', 'env', 'lib', 'log']) $('#' + n).hidden = n !== v;
   call('reader', 'visible', v === 'study' && $('#readerMsg').hidden);
   backdrop();
   if (v === 'map') { drawMap(); crumbs(); }
   if (v === 'env') { drawEnv(); crumbs('环境'); }
+  if (v === 'lib') { Lib.draw(); crumbs('资料'); }
+  if (v === 'log') { Log.draw(); crumbs('学习记录'); }
   if (v === 'study') { layout(); }
 }
 const mac = /Mac/.test(navigator.platform), modOf = (e) => (mac ? e.metaKey : e.ctrlKey);
@@ -116,7 +121,7 @@ $('#bgBtn').onclick = () => { const p = $('#bgPanel'); p.hidden = !p.hidden; $('
 document.addEventListener('pointerdown', (e) => { if (!$('#bgPanel').hidden && !e.target.closest('#bgPanel,#bgBtn')) $('#bgBtn').click(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#bgPanel').hidden) { $('#bgBtn').click(); $('#bgBtn').focus(); } });
 function drawLines() {
-  $('#lines').replaceChildren(...courses.filter((c) => filter === 'all' || c.lang === filter).map((c) => {
+  $('#lines').replaceChildren(...courses.filter((c) => !c.book && (filter === 'all' || c.lang === filter)).map((c) => {
     const [d, n] = count(c), ci = curOf(c), started = !!(S.courses[c.id] && S.courses[c.id].u);
     const track = h('div', { class: 'track' + (c.units.length > 22 ? ' dense' : ''), role: 'group', 'aria-label': `${c.title} 的章节` }, c.units.map((u) => {
       const [a, b] = count(c, u.c); const here = started && u.c.some((x) => norm(x.u) === norm(c.flat[ci].u));
@@ -149,8 +154,8 @@ $('#q').addEventListener('input', (e) => {
 /* ---------- 对话框（先把阅读器换成截图，原生视图会盖住网页层） ---------- */
 async function cover() { if (view !== 'study') return; try { const s = await Promise.race([call('reader', 'snapshot'), new Promise((r) => setTimeout(r, 250))]); if (s) { $('#snap').src = s; $('#snap').hidden = false; } } catch { /* 没有画面可截 */ } await call('reader', 'visible', false); }
 function uncover() { $('#snap').hidden = true; if (view === 'study') call('reader', 'visible', $('#readerMsg').hidden); }
-async function ask(build) {
-  await cover(); const d = $('#dlg');
+async function ask(build, cls = '') {
+  await cover(); const d = $('#dlg'); d.className = cls;
   return new Promise((res) => { d.returnValue = ''; d.replaceChildren(build((v) => { res(v); d.close(); })); d.onclose = () => { res(null); uncover(); }; d.showModal(); });
 }
 const askText = (title, label, value, ok) => ask((end) => { const i = h('input', { value, spellcheck: 'false' }); setTimeout(() => { i.focus(); i.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length); }); return h('form', { onsubmit: (e) => { e.preventDefault(); if (i.value.trim()) end(i.value.trim()); } }, h('h2', {}, title), h('label', { class: 'f' }, label, i), h('div', { class: 'row' }, h('button', { class: 'flat', type: 'button', onclick: () => end(null) }, '取消'), h('button', { class: 'flat' }, ok))); });
@@ -181,7 +186,7 @@ async function start(c, i, resume) {
   $('#study').style.setProperty('--k', K(c.lang));
   $('#readerMsg').hidden = true;
   go('study'); await enter(i, true);
-  call('reader', 'zoom', S.settings.zoom || 1);
+  applyPaper(); call('reader', 'zoom', S.settings.zoom || 1);
   call('reader', 'load', same ? p.url : x.u, same ? p.scroll : 0);
 }
 /** 切到第 i 章：目录、上一章下一章、对应的代码文件夹 */
@@ -199,7 +204,7 @@ function drawStation() {
   $('#nextCh').textContent = b ? b.t + ' →' : ''; $('#nextCh').disabled = !b;
   $('#doneCh').textContent = d ? '✓ 已学完' : '标记学完'; $('#doneCh').classList.toggle('on', d);
 }
-const jump = async (i) => { const url = C.flat[i].u; await enter(i); call('reader', 'load', url, 0); };
+const jump = async (i) => { const x = C.flat[i], b = C.book; await enter(i); if (b && x.p && String(status.url).startsWith(`doc://book/${b}/`)) call('reader', 'page', x.p); else call('reader', 'load', x.u, 0); };
 $('#prevCh').onclick = () => jump(cur - 1); $('#nextCh').onclick = () => jump(cur + 1);
 $('#doneCh').onclick = () => { const p = prog(C.id), u = norm(C.flat[cur].u); if (p.done[u]) delete p.done[u]; else p.done[u] = Date.now(); save(); drawStation(); drawDrawer(); };
 function drawDrawer() {
@@ -207,34 +212,51 @@ function drawDrawer() {
   const box = $('#drawerBody'); const y = box.scrollTop;
   if (drawerTab === 'toc') {
     const seen = new Set();
-    box.replaceChildren(h('div', { class: 'toc' }, C.sections.flatMap((s) => [h('h4', {}, s.t), ...s.c.map((x) => { const i = C.flat.findIndex((q) => q.u === x.u); const on = i === cur && !seen.has(i); seen.add(i); return h('button', { class: `d${Math.min(2, x.d || 0)}${isDone(C, x) ? ' ok' : ''}${on ? ' on' : ''}`, onclick: () => jump(i) }, h('i'), x.t); })])),
+    box.replaceChildren(h('div', { class: 'toc' }, C.sections.flatMap((s) => [h('h4', {}, s.t), ...s.c.map((x) => { const i = C.flat.findIndex((q) => q.u === x.u); const on = i === cur && !seen.has(i); seen.add(i); return h('button', { class: `d${Math.min(2, x.d || 0)}${isDone(C, x) ? ' ok' : ''}${on ? ' on' : ''}${i === readAt() ? ' at' : ''}`, onclick: () => jump(i) }, h('i'), x.t); })])),
       C.custom ? h('div', { style: 'padding:14px 8px' }, h('button', { class: 'flat', onclick: addPage }, '把当前页加入目录')) : '');
-    box.scrollTop = y; const on = $('.toc .on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    box.scrollTop = y; const on = $('.toc .at') || $('.toc .on'); if (on) on.scrollIntoView({ block: 'nearest' });
   } else if (drawerTab === 'outline') box.replaceChildren(outline.heads.length ? h('div', { class: 'ol' }, outline.heads.map((x) => { const b = h('button', { onclick: () => call('reader', 'goto', x.i) }, x.t); b.style.paddingLeft = 8 + (x.l - 1) * 13 + 'px'; return b; })) : h('p', { class: 'meta', style: 'padding:8px' }, '这一页没有标题。'));
   else box.replaceChildren(...(outline.blocks.length ? outline.blocks.map((b) => h('div', { class: 'blk' }, h('pre', {}, b.code.split('\n').slice(0, 5).join('\n')), h('div', {}, `${b.lang ? NAME[b.lang] : '文本'}，${b.n} 行`, h('span', {}, h('button', { onclick: () => call('reader', 'flash', b.i) }, '定位'), h('button', { onclick: () => receive(b) }, '放进编辑器'))))) : [h('p', { class: 'meta', style: 'padding:8px' }, '这一页没有代码块。')]));
 }
 $('#drawerTabs').onclick = (e) => { const d = e.target.dataset.d; if (d) { drawerTab = d; $('#drawerBody').scrollTop = 0; drawDrawer(); } };
 let status = {};
+/** 本地 PDF 正在读的章节。滚动不会切换右侧文件夹，免得正在写的代码突然换掉 */
+const readAt = () => (C && C.book && C.kind === 'pdf' ? Lib.chapterAt(C, Lib.pageOf(status.url)) : -1);
+const applyPaper = () => { const t = S.settings.theme === 'dark' ? 'dark' : 'light', v = (S.settings.paper ||= { light: 'normal', dark: 'night' })[t]; $('#tPaper').dataset.v = v; $('#tPaper').title = `阅读底色：${{ normal: '原色', sepia: '护眼', night: '夜间' }[v]}，点一下切换`; return call('reader', 'paper', v); };
+$('#tPaper').onclick = () => { const t = S.settings.theme === 'dark' ? 'dark' : 'light', l = ['normal', 'sepia', 'night']; S.settings.paper[t] = l[(l.indexOf(S.settings.paper[t]) + 1) % 3]; save(); applyPaper(); };
 function addPage() {
   const c = S.custom.find((x) => x.id === C.id); if (!status.url || C.index.has(norm(status.url))) return toast('这一页已经在目录里');
   c.sections[0].c.push({ t: status.title || status.url, u: status.url }); save(); setup(); C = courses.find((x) => x.id === c.id); enter(C.flat.length - 1, true); toast('已加入目录');
 }
+let lastAt = -1;
+function drawTitle(s) {
+  const e = $('#pageTitle'), at = readAt(); e.title = s.url; e.classList.toggle('link', at >= 0 && at !== cur);
+  if (at < 0) { e.textContent = s.title; e.onclick = null; return; }
+  e.textContent = `第 ${Lib.pageOf(s.url)} 页，${C.flat[at].t}`; e.title = at === cur ? C.title : '点一下，右侧切换到这一章的代码文件夹'; e.onclick = at === cur ? null : () => enter(at).then(() => drawTitle(status));
+}
+desk.on('reader:pdf', (d) => Lib.gotPdf(d));
+desk.on('reader:quote', async (q) => {
+  if (!C) return; const n = $('#note'), page = /^doc:\/\/book/.test(q.url) ? `，第 ${Lib.pageOf(q.url)} 页` : '', from = /^https?:/.test(q.url) ? `[${q.title}](${q.url})` : C.title + page;
+  n.value = `${n.value.trimEnd()}${n.value.trim() ? '\n\n' : ''}${q.text.split('\n').map((l) => '> ' + l).join('\n')}\n（${from}）\n`; noteDirty = true; await flushNote(); tab('note'); n.scrollTop = n.scrollHeight; toast('已摘录到这一章的笔记');
+});
 desk.on('reader:status', (s) => {
   status = s; if (!C) return;
-  $('#rail').classList.toggle('move', s.loading); $('#pageTitle').textContent = s.title; $('#pageTitle').title = s.url;
+  $('#rail').classList.toggle('move', s.loading); drawTitle(s);
   $('#tBack').disabled = !s.back; $('#tFwd').disabled = !s.forward;
   if (s.navigated) {
     if (!$('#readerMsg').hidden) { $('#readerMsg').hidden = true; if (view === 'study' && !$('#dlg').open) call('reader', 'visible', true); }
     // 有的站点加载完会再报告一次同一网址（页内导航），这时大纲仍然有效，不能清空
-    const page = (u) => String(u || '').split('#')[0];
+    const page = (u) => String(u || '').split('#')[0].replace(/^(doc:\/\/book\/[^/]+)\/.*/, '$1');
     if (page(outline.url) !== page(s.url)) { outline = { heads: [], blocks: [] }; if (drawerTab !== 'toc') drawDrawer(); }
     const i = C.index.get(norm(s.url)), p = prog(C.id);
     // 在正文里点链接走到目录中的另一章时，右侧代码文件夹跟着切换；目录外的页面只记住位置
-    if (i != null && norm(C.flat[cur].u) !== norm(s.url)) enter(i);
+    call('reader', 'zoom', S.settings.zoom || 1); Log.touch();
+    if (C.kind === 'pdf') { const a = readAt(); if (a !== lastAt) { lastAt = a; if (drawerTab === 'toc') drawDrawer(); } }
+    else if (i != null && norm(C.flat[cur].u) !== norm(s.url)) enter(i);
     if (p.url !== s.url) { p.url = s.url; p.scroll = 0; save(); }
   }
 });
-desk.on('reader:scroll', (d) => { if (C) { const p = prog(C.id); if (p.url === d.url) { p.scroll = d.y; save(); } } });
+desk.on('reader:scroll', (d) => { Log.touch(); if (C) { const p = prog(C.id); if (p.url === d.url) { p.scroll = d.y; save(); } } });
 desk.on('reader:outline', (o) => { outline = o; if (C && drawerTab !== 'toc') drawDrawer(); });
 desk.on('reader:fail', (f) => {
   if (!C) return; call('reader', 'visible', false); const m = $('#readerMsg'); m.hidden = false;
@@ -244,7 +266,7 @@ $('#tBack').onclick = () => call('reader', 'back'); $('#tFwd').onclick = () => c
 const zoom = (d) => { S.settings.zoom = d ? Math.min(2.5, Math.max(0.5, (S.settings.zoom || 1) + d)) : 1; save(); call('reader', 'zoom', S.settings.zoom); };
 $('#tZoomIn').onclick = () => zoom(0.1); $('#tZoomOut').onclick = () => zoom(-0.1);
 $('#tDrawer').onclick = () => { S.settings.nodrawer = !S.settings.nodrawer; save(); layout(); };
-desk.on('ui:key', (k) => { if (k === 'run') run(); else if (k === 'zoom+') zoom(0.1); else if (k === 'zoom-') zoom(-0.1); else if (k === 'zoom0') zoom(0); });
+desk.on('ui:key', (k) => { if (k === 'run') run(); else if (k === 'zoom+') zoom(0.1); else if (k === 'zoom-') zoom(-0.1); else if (k === 'zoom0') zoom(0); else if (k === 'find') Find.open(); else if (k === 'palette') Jump.open(); });
 
 /* ---------- 布局 ---------- */
 function layout() {
@@ -279,15 +301,17 @@ function initEditor() {
     const theme = { base: 'vs-dark', inherit: true, rules: [{ token: 'comment', foreground: '7f97a5' }, { token: 'keyword', foreground: 'ffb45e' }, { token: 'string', foreground: '8fd6a8' }, { token: 'number', foreground: 'ff9d8a' }, { token: 'type', foreground: '7cc7f2' }], colors: { 'editor.background': '#14212b', 'editor.lineHighlightBackground': '#1c2d39', 'editorLineNumber.foreground': '#4f6675', 'editorLineNumber.activeForeground': '#ffc400', 'editorCursor.foreground': '#ffc400' } };
     monaco.editor.defineTheme('cab', theme);
     monaco.editor.defineTheme('cab-clear', { ...theme, colors: { ...theme.colors, 'editor.background': '#14212b00', 'editor.lineHighlightBackground': '#2a3f4d88' } });
-    ed = monaco.editor.create($('#editor'), { theme: 'cab', model: null, automaticLayout: true, fontFamily: 'Cascadia Code, Consolas, DejaVu Sans Mono, monospace', fontSize: 15, fontLigatures: false, minimap: { enabled: false }, scrollBeyondLastLine: false, smoothScrolling: true, padding: { top: 10 }, tabSize: 4, bracketPairColorization: { enabled: true }, unicodeHighlight: { ambiguousCharacters: false } });
-    ed.addAction({ id: 'run', label: '运行', keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, monaco.KeyCode.F5], run: () => run() });
+    ed = monaco.editor.create($('#editor'), { theme: 'cab', model: null, automaticLayout: true, fontFamily: 'Cascadia Code, Consolas, DejaVu Sans Mono, monospace', fontSize: 15, fontLigatures: false, minimap: { enabled: false }, scrollBeyondLastLine: false, smoothScrolling: true, padding: { top: 10 }, tabSize: 4, bracketPairColorization: { enabled: true }, unicodeHighlight: { ambiguousCharacters: false }, glyphMargin: true, fixedOverflowWidgets: true, quickSuggestions: { other: true, comments: false, strings: false }, parameterHints: { enabled: true }, inlayHints: { fontSize: 12, padding: true } });
+    ed.addAction({ id: 'run', label: '运行', keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter], run: () => run() });
+    ed.addAction({ id: 'f5', label: '运行，或调试时继续', keybindings: [monaco.KeyCode.F5], run: () => (Debug.paused() ? Debug.act('continue') : run()) });
+    Lsp.providers(); Debug.attach();
     ed.addAction({ id: 'save', label: '保存', keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS], run: async () => { await flushFile(); toast('已保存'); } });
     res();
   })));
 }
 let saveT;
 /** 把未保存的改动写盘。dirty 里记住目标文件夹，切换章节时不会写错地方 */
-async function flushFile() { clearTimeout(saveT); if (noteDirty) await flushNote(); if (!dirty) return; const d = dirty; dirty = null; await call('files:write', d.k, d.name, d.model.getValue()); }
+async function flushFile() { clearTimeout(saveT); if (noteDirty) await flushNote(); if (!dirty) return; const d = dirty; dirty = null; await call('files:write', d.k, d.name, d.model.getValue()); Debug.sync(); Lsp.saved(d.model); }
 async function openFolder() {
   await monacoReady; const n = ++loadSeq, k = key();
   const names = await call('files:list', k); if (n !== loadSeq) return;
@@ -305,12 +329,14 @@ async function openFile(name) {
     let text = await call('files:read', k, name); if (n !== loadSeq) return;
     if (text == null) { const s = Object.values(STARTERS).find((x) => x.file === name); text = s ? s.code : ''; }
     const lang = EXT[name.split('.').pop()] || 'plaintext';
-    m = models.get(id) || monaco.editor.createModel(text, lang);
-    if (!models.has(id)) { models.set(id, m); m.onDidChangeContent(() => { dirty = { k, name, model: m }; monaco.editor.setModelMarkers(m, 'run', []); clearTimeout(saveT); saveT = setTimeout(flushFile, 500); if (!files.includes(name)) { files.push(name); drawFiles(); } }); }
+    m = models.get(id) || monaco.editor.createModel(text, lang, monaco.Uri.parse(Lsp.uriFor(k, name)));
+    if (!models.has(id)) { models.set(id, m); m.onDidChangeContent(() => { dirty = { k, name, model: m }; Lsp.changed(m); monaco.editor.setModelMarkers(m, 'run', []); if (runProblems.length) drawProblems([]); clearTimeout(saveT); saveT = setTimeout(flushFile, 500); if (!files.includes(name)) { files.push(name); drawFiles(); } }); }
   }
   if (file && ed.getModel()) views.set(file.id, ed.saveViewState());
   file = { id, k, name, model: m }; ed.setModel(m); if (views.has(id)) ed.restoreViewState(views.get(id));
-  S.lastFile[k] = name; save(); drawFiles(); drawTests();
+  S.lastFile[k] = name; save(); drawFiles(); drawTests(); drawProblems([]); Debug.refresh();
+  // 语言服务按磁盘上的文件分析，新文件先存下来
+  Lsp.open(file);
 }
 const langNow = () => { if (!file) return 'python'; const l = EXT[file.name.split('.').pop()]; return l === 'python' && usesTorch() ? 'pytorch' : l; };
 const usesTorch = () => file.name === 'torch_main.py' || /^\s*(import|from)\s+(torch|torchvision|d2l)\b/m.test(file.model.getValue());
@@ -334,7 +360,7 @@ async function renameFile(f) {
   await call('files:rename', k, f, n); forget(`${k}/${f}`); if (S.tests[`${k}/${f}`]) { S.tests[`${k}/${n}`] = S.tests[`${k}/${f}`]; delete S.tests[`${k}/${f}`]; }
   files = await call('files:list', k); await openFile(n);
 }
-function forget(id) { const m = models.get(id); if (!m) return; if (dirty && dirty.model === m) dirty = null; if (file && file.id === id) { ed.setModel(null); file = null; } models.delete(id); views.delete(id); m.dispose(); }
+function forget(id) { const m = models.get(id); if (!m) return; if (dirty && dirty.model === m) dirty = null; if (file && file.id === id) { ed.setModel(null); file = null; } models.delete(id); views.delete(id); Lsp.forget(m); m.dispose(); }
 async function trashFile(f) {
   if (!(await confirmBox('删除 ' + f, '文件会移到回收站，可以从那里恢复。', '删除'))) return; const k = key();
   await call('files:trash', k, f); forget(`${k}/${f}`); files = files.filter((x) => x !== f); await openFile(files[0] || STARTERS[C.lang].file);
@@ -362,7 +388,8 @@ const TT = { background: '#101b23', foreground: '#d7e1e6', cursor: '#ffc400', se
 function mkTerm(el, onData) {
   const t = new Terminal({ theme: TT, fontFamily: 'Cascadia Code, Consolas, DejaVu Sans Mono, monospace', fontSize: 14, cursorBlink: true, scrollback: 8000, convertEol: false }); const f = new FitAddon.FitAddon();
   t.loadAddon(f); t.open(el); t.onData(onData);
-  t.attachCustomKeyEventHandler((e) => { // Ctrl+C 有选区时复制，没有选区时中断；Ctrl+V 粘贴
+  t.attachCustomKeyEventHandler((e) => {
+    if (e.defaultPrevented) return false; // 已被调试快捷键用掉，不再发给程序 // Ctrl+C 有选区时复制，没有选区时中断；Ctrl+V 粘贴
     if (e.type !== 'keydown') return true;
     if (modOf(e) && e.key === 'Enter') { run(); e.preventDefault(); return false; }
     if (mac || !e.ctrlKey) return true;
@@ -374,13 +401,15 @@ function mkTerm(el, onData) {
 }
 function fitAll() {
   if (view !== 'study') return;
-  if (term && botTab === 'term') { fit.fit(); call('run:resize', term.cols, term.rows); }
+  if (term && !$('#paneTerm').hidden) { fit.fit(); call('run:resize', term.cols, term.rows); }
   if (sh && botTab === 'shell') { shFit.fit(); call('shell:resize', sh.cols, sh.rows); }
 }
 new ResizeObserver(() => fitAll()).observe($('#bottom'));
 function tab(t) {
-  botTab = t; const P = { term: 'Term', test: 'Test', prob: 'Prob', note: 'Note', shell: 'Shell' };
-  for (const k in P) $('#pane' + P[k]).hidden = k !== t;
+  botTab = t; const P = { term: 'Term', fig: 'Fig', vars: 'Vars', test: 'Test', prob: 'Prob', note: 'Note', shell: 'Shell' };
+  // 图像和变量要和程序输出对照着看，够宽时并排显示
+  const duo = (t === 'fig' || t === 'vars') && $('#bottom').clientWidth >= 640; $('#bottom').classList.toggle('duo', duo);
+  for (const k in P) $('#pane' + P[k]).hidden = k !== t && !(duo && k === 'term');
   document.querySelectorAll('#botTabs button').forEach((b) => b.classList.toggle('on', b.dataset.b === t));
   fitAll(); if (t === 'shell') openShell();
 }
@@ -391,23 +420,28 @@ async function openShell() {
   await call('shell:open', shellOn, { cols: sh.cols, rows: sh.rows }); sh.focus();
 }
 desk.on('shell:data', (d) => sh && sh.write(d)); desk.on('shell:exit', () => { shellOn = null; sh && sh.write('\r\n命令行已退出，再点一次“命令行”重新打开。\r\n'); });
-const busy = (b) => { running = b; const r = $('#runBtn'); r.classList.toggle('busy', b); $('span', r).textContent = b ? '停止' : '运行'; };
+const busy = (b) => { running = b; const r = $('#runBtn'); r.classList.toggle('busy', b); $('span', r).textContent = b ? '停止' : '运行'; $('#dbgBtn').hidden = b || !(file && file.name.endsWith('.py')); };
 const info = (t, c = '') => { const e = $('#runInfo'); e.textContent = t; e.style.color = c; e.title = t; };
 const ms = (x) => (x >= 1000 ? (x / 1000).toFixed(2) + ' 秒' : Math.round(x) + ' 毫秒');
-async function run() {
+const debugRun = () => { if (!running) run(Debug.plan()); };
+$('#dbgBtn').onclick = debugRun;
+async function run(debug) {
   if (view !== 'study' || !file) return; if (running) return call('run:stop');
-  busy(true); tab('term'); term.reset(); drawProblems([]); info('准备运行');
+  busy(true); Log.ran(); if (debug) { Debug.begin(); tab('vars'); } else if (botTab !== 'fig' || !$('#bottom').classList.contains('duo')) tab('term'); term.reset(); drawProblems([]); info('准备运行');
   try {
     await flushFile(); await call('files:write', file.k, file.name, file.model.getValue()); if (!files.includes(file.name)) { files.push(file.name); drawFiles(); }
     if (!env) env = await call('env:detect');
-    await call('run', { key: file.k, name: file.name, torch: wantsTorchEnv(), strict: S.settings.strict, multi: S.settings.multi, cols: term.cols, rows: term.rows }); term.focus();
-  } catch (e) { busy(false); info('没有运行'); oops(e); }
+    await call('run', { key: file.k, name: file.name, torch: wantsTorchEnv(), strict: S.settings.strict, multi: S.settings.multi, cols: term.cols, rows: term.rows, debug: debug || null }); term.focus();
+  } catch (e) { busy(false); Debug.end(); info('没有运行'); oops(e); }
 }
 $('#runBtn').onclick = () => run();
 desk.on('run:event', ({ type, d }) => {
   if (type === 'data') return term.write(d);
+  if (type === 'fig') return Figs.add(d);
+  if (type === 'debug') return Debug.event(d);
   if (type === 'phase') { term.write(`\x1b[90m$ ${d.cmd}\x1b[0m\r\n`); info(d.phase === 'compile' ? '正在编译' : '正在运行，需要输入时直接在这里打字'); if (d.problems && d.problems.length) drawProblems(d.problems); return; }
-  busy(false); drawProblems(d.problems || []);
+  busy(false); drawProblems(d.problems || []); Debug.end();
+  if (d.blend) Figs.blend({ id: d.blend, key: file.k, from: file.name });
   const say = (t, c) => term.write(`\r\n\x1b[${c}m${t}\x1b[0m\r\n`);
   if (d.error) { say(d.error, 33); info('没有运行', '#ffc857'); return; }
   if (d.stopped) { say('已停止', 33); info('已停止', '#ffc857'); return; }
@@ -415,10 +449,13 @@ desk.on('run:event', ({ type, d }) => {
   const t = (d.compileMs ? `编译 ${ms(d.compileMs)}，` : '') + `运行 ${ms(d.runMs)}`;
   if (d.code === 0 && !d.hint) { info(`正常结束，${t}`, '#3cc794'); say(`正常结束，返回值 0`, 90); } else { say(d.hint || `程序返回 ${d.code}`, 31); info(`${d.signal ? `被信号 ${d.signal} 终止` : `返回值 ${d.code}`}，${t}`, '#ff8d7d'); }
 });
-function drawProblems(list) {
-  if (monacoReady && window.monaco && file) for (const m of [file]) monaco.editor.setModelMarkers(m.model, 'run', list.filter((p) => p.file === m.name).map((p) => { const line = Math.min(p.line, m.model.getLineCount()); return { startLineNumber: line, startColumn: p.col > 1 ? p.col : m.model.getLineFirstNonWhitespaceColumn(line) || 1, endLineNumber: line, endColumn: m.model.getLineMaxColumn(line), message: p.msg, severity: { error: 8, warning: 4, info: 2 }[p.sev] }; }));
+let runProblems = [];
+/** 不带参数时只刷新列表：运行得到的问题优先，没有时列出边写边查到的 */
+function drawProblems(given) {
+  if (given) runProblems = given; const list = runProblems.length ? runProblems : file ? Lsp.problems(file) : [];
+  if (monacoReady && window.monaco && file) for (const m of [file]) monaco.editor.setModelMarkers(m.model, 'run', runProblems.filter((p) => p.file === m.name).map((p) => { const line = Math.min(p.line, m.model.getLineCount()); return { startLineNumber: line, startColumn: p.col > 1 ? p.col : m.model.getLineFirstNonWhitespaceColumn(line) || 1, endLineNumber: line, endColumn: m.model.getLineMaxColumn(line), message: p.msg, severity: { error: 8, warning: 4, info: 2 }[p.sev] }; }));
   $('[data-b=prob]').textContent = list.length ? `问题 ${list.length}` : '问题';
-  $('#paneProb').replaceChildren(...(list.length ? list.map((p) => h('button', { onclick: async () => { if (p.file !== file.name && files.includes(p.file)) await openFile(p.file); ed.revealLineInCenter(p.line); ed.setPosition({ lineNumber: p.line, column: p.col }); ed.focus(); } }, h('b', { class: p.sev }, { error: '错误', warning: '警告', info: '提示' }[p.sev]), h('code', {}, `${p.file}:${p.line}`), h('span', {}, p.msg))) : [h('p', { class: 'empty' }, '运行之后，编译错误、警告和 Python 异常会列在这里，点一下跳到对应的行。')]));
+  $('#paneProb').replaceChildren(...(list.length ? list.map((p) => h('button', { onclick: async () => { if (p.file !== file.name && files.includes(p.file)) await openFile(p.file); ed.revealLineInCenter(p.line); ed.setPosition({ lineNumber: p.line, column: p.col }); ed.focus(); } }, h('b', { class: p.sev }, { error: '错误', warning: '警告', info: '提示' }[p.sev]), h('code', {}, `${p.file}:${p.line}`), h('span', {}, p.msg))) : [h('p', { class: 'empty' }, '没有问题。写代码时查到的错误，以及运行后的编译错误、警告和 Python 异常会列在这里，点一下跳到对应的行。')]));
 }
 
 /* ---------- 测试用例 ---------- */
@@ -447,7 +484,7 @@ async function runTests() {
 /* ---------- 环境 ---------- */
 let log = null, logFit;
 function markEnv() { const s = env && env.selected; $('#envBtn').classList.toggle('warn', !!env && !(env.gcc && env.gxx && env.rustc && s.python && s.torch)); }
-async function detect() { env = await call('env:detect'); markEnv(); return env; }
+async function detect() { env = await call('env:detect'); markEnv(); await Lsp.detect(); if (file) { Lsp.setPython(); Lsp.open(file); } return env; }
 async function drawEnv(result) {
   const box = h('div', {}); $('#env').replaceChildren(box);
   if (!env) { box.append(h('h1', {}, '环境'), h('p', {}, '正在检测')); await detect(); if (view === 'env') return drawEnv(result); return; }
@@ -458,12 +495,23 @@ async function drawEnv(result) {
     row('C', env.gcc && env.gcc.v, env.gcc && env.gcc.path, env.clt ? '' : h('button', { class: 'flat', onclick: async () => { await call('env:clt'); toast('请在系统弹出的窗口里完成安装，再点重新检测'); } }, '安装编译器')), row('C++', env.gxx && env.gxx.v, env.gxx && env.gxx.path), row('Rust', env.rustc && `rustc ${env.rustc.v}`, env.rustc && env.rustc.path),
     h('div', { class: 'eq' }, h('h2', {}, 'Python'), h('div', {}, py ? h('span', { class: 'good' }, 'Python ' + py.v) : h('span', { class: 'bad' }, '没有找到，可从 python.org 安装，或手动选择'), pick('pythonPath', env.pythons, env.selected.python, (p) => `${p.v}  ${p.path}`)), h('button', { class: 'flat', onclick: async () => { const f = await call('env:pick'); if (!f) return; S.settings.pythonPath = f; await save(); await detect(); if (env.selected.python !== f) toast('这个文件不能作为 Python 运行'); drawEnv(); } }, '手动选择')),
     h('div', { class: 'eq' }, h('h2', {}, 'PyTorch'), h('div', {}, tor ? h('span', { class: 'good' }, `torch ${tor.torch}，Python ${tor.v}`) : h('span', { class: 'bad' }, '还没有安装'), pick('torchPath', env.pythons.filter((p) => p.torch), env.selected.torch, (p) => `torch ${p.torch}  ${p.path}`), h('code', {}, env.gpu ? env.gpu.mps ? 'Apple GPU，PyTorch 里用 mps 设备加速' : `显卡 ${env.gpu.name}，驱动支持 CUDA ${env.gpu.cuda || '未知'}` : '没有检测到 NVIDIA 显卡，将使用 CPU')), tor ? '' : h('button', { class: 'flat', id: 'instTorch', onclick: installTorch }, '安装 PyTorch')),
+    lspRow(), verRow(),
     h('div', { class: 'actions' }, h('button', { class: 'flat', id: 'selftest', onclick: async (e) => { e.target.disabled = true; e.target.textContent = '正在逐个编译运行'; const r = await call('env:selftest'); drawEnv(r); } }, '全部自检'), h('button', { class: 'flat', onclick: async () => { env = null; drawEnv(); } }, '重新检测'), h('button', { class: 'flat', onclick: () => call('open:home') }, '打开代码文件夹')));
   if (result) box.append(...result.map((r) => h('div', { class: 'eq' }, h('h2', {}, r.label), h('div', {}, h('span', { class: r.ok ? 'good' : 'bad' }, r.ok ? `通过，运行 ${ms(r.ms)}` : '没有通过'), r.detail ? h('code', {}, r.detail) : ''))));
 }
+function lspRow() {
+  const s = Lsp.status();
+  return h('div', { class: 'eq' }, h('h2', {}, '智能提示'), h('div', {}, ...['python', 'c', 'rust'].map((k) => h('span', { class: (s.has[k] ? 'good' : 'bad') + ' chip' }, `${{ python: 'Python', c: 'C 和 C++', rust: 'Rust' }[k]}：${s.has[k] ? s.LABEL[k] : '未安装'}`)), h('code', {}, Object.values(s.has).every(Boolean) ? '补全、悬停说明、参数提示、边写边查错' : '缺少的部分重新运行一次安装命令即可补上')),
+    h('label', { class: 'skew' }, h('input', { type: 'checkbox', checked: s.on, onchange: (e) => Lsp.toggle(e.target.checked) }), h('span', { 'data-on': '开', 'data-off': '关' })));
+}
+function verRow() {
+  const cmd = mac ? 'curl -fsSL https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.sh | bash' : 'irm https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.ps1 | iex', out = h('span', {}, `CodeDesk ${VERSION}`), code = h('code', {});
+  const b = h('button', { class: 'flat', onclick: async () => { b.disabled = true; try { const r = await call('update:check'); out.textContent = r.newer ? `有新版本 ${r.latest}，当前是 ${r.now}` : `已是最新版 ${r.now}`; if (r.newer) { code.textContent = `退出软件后，在${mac ? '终端' : ' PowerShell '}里运行：${cmd}`; b.replaceWith(h('button', { class: 'flat', onclick: () => navigator.clipboard.writeText(cmd).then(() => toast('命令已复制')) }, '复制更新命令')); } } catch (e) { oops(e); } finally { b.disabled = false; } } }, '检查更新');
+  return h('div', { class: 'eq' }, h('h2', {}, '版本'), h('div', {}, out, code), b);
+}
 async function installTorch() {
   if (!(await confirmBox('安装 PyTorch', `会在 toolchains 里的 pytorch-venv 新建独立环境，从 pytorch.org 与 PyPI 下载。${mac ? '大约几百 MB。' : '带显卡加速的版本有好几 GB，请留出时间。'}其他项目的 Python 不受影响。`, '开始安装'))) return;
-  $('#instTorch').disabled = true; const el = h('div', { id: 'log' }); $('#env>div').append(el); [log, logFit] = mkTerm(el, () => {}); logFit.fit(); el.scrollIntoView();
+  $('#instTorch').disabled = true; const el = h('div', { id: 'instLog' }); $('#env>div').append(el); [log, logFit] = mkTerm(el, () => {}); logFit.fit(); el.scrollIntoView();
   const r = await call('env:installTorch'); await detect();
   if (r.error || !r.ok) { log.write('\r\n\x1b[31m' + (r.error || '安装没有完成。上面最后几行写明了原因，修正后可以再点一次，已下载的部分会复用。') + '\x1b[0m\r\n'); $('#instTorch').disabled = false; } else { toast('PyTorch 已安装'); drawEnv(); }
 }
@@ -471,15 +519,22 @@ desk.on('install:event', ({ d }) => log && log.write(d));
 
 /* ---------- 启动 ---------- */
 (async () => {
-  const b = await call('boot'); S = b.state || {}; BASE = b.catalog; setup();
+  const b = await call('boot'); S = b.state || {}; BASE = b.catalog; isWin = b.win; VERSION = b.version; Lsp.init(b.root); setup();
   document.documentElement.dataset.theme = S.settings.theme || 'light';
   $('#themeTgl').checked = S.settings.theme === 'dark'; $('#strictTgl').checked = !!S.settings.strict;
-  $('#themeTgl').onchange = (e) => { S.settings.theme = e.target.checked ? 'dark' : 'light'; document.documentElement.dataset.theme = S.settings.theme; call('theme', S.settings.theme); save(); };
+  $('#themeTgl').onchange = (e) => { S.settings.theme = e.target.checked ? 'dark' : 'light'; document.documentElement.dataset.theme = S.settings.theme; call('theme', S.settings.theme); applyPaper(); save(); };
   $('#strictTgl').onchange = (e) => { S.settings.strict = e.target.checked; save(); };
+  $('#jumpBtn kbd').textContent = mac ? '⌘P' : 'Ctrl P'; $('#jumpBtn').onclick = () => Jump.open(); $('#tFind').onclick = () => ($('#findBar').hidden ? Find.open() : Find.close());
   $('#runBtn kbd').textContent = mac ? '⌘ ↵' : 'Ctrl ↵';
   for (const [id, k] of [['tBack', '←'], ['tFwd', '→']]) $('#' + id).title = $('#' + id).title.replace('Alt', mac ? '⌥' : 'Alt');
   initEditor().then(backdrop); [term, fit] = mkTerm($('#paneTerm'), (d) => running && call('run:write', d));
-  tab('term'); go('map'); detect();
+  tab('term'); go('map'); Figs.draw(); Debug.draw(); detect(); Lib.load();
   addEventListener('beforeunload', () => { flushFile(); flushNote(); });
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase(), inCode = e.target.closest && e.target.closest('#editor,.xterm');
+    if (Debug.paused() && !e.defaultPrevented && { F5: 1, F10: 1, F11: 1 }[e.key]) { e.preventDefault(); return Debug.act(e.key === 'F5' ? 'continue' : e.key === 'F10' ? 'next' : e.shiftKey ? 'stepOut' : 'stepIn'); }
+    if (modOf(e) && k === 'p' && !(e.target.closest && e.target.closest('.xterm'))) { e.preventDefault(); return Jump.open(); }
+    if (modOf(e) && k === 'f' && view === 'study' && !inCode) { e.preventDefault(); return Find.open(); }
+  }, true);
   addEventListener('keydown', (e) => { if (e.key === 'F5' || (modOf(e) && e.key === 'Enter')) { if (view === 'study' && !e.defaultPrevented) { e.preventDefault(); run(); } } });
 })();

@@ -8,6 +8,12 @@
 | [Monaco Editor](https://github.com/microsoft/monaco-editor) | 0.58.0 | MIT |
 | [xterm.js](https://github.com/xtermjs/xterm.js) 与 addon-fit | 6.0.0 / 0.11.0 | MIT |
 | [node-pty](https://github.com/microsoft/node-pty) | 1.1.0 | MIT |
+| [PDF.js](https://github.com/mozilla/pdf.js) | 6.5.438 | Apache-2.0 |
+| [Pyright](https://github.com/microsoft/pyright) | 1.1.414 | MIT |
+| [clangd](https://github.com/clangd/clangd)（仅 Windows 下载，Mac 用苹果自带的） | 22.1.6 | Apache-2.0 WITH LLVM-exception |
+| [rust-analyzer](https://github.com/rust-lang/rust-analyzer) | 2026-12-21 | MIT 或 Apache-2.0 |
+| [debugpy](https://github.com/microsoft/debugpy) | 1.8.23 | MIT |
+| [fake-bpy-module](https://github.com/nutti/fake-bpy-module) | 20261222 | MIT |
 | [w64devkit](https://github.com/skeeto/w64devkit)（仅 Windows，含 GCC） | 2.12.1 | 打包脚本为公有领域，GCC 等组件为 GPL 等各自许可 |
 | [Rust](https://www.rust-lang.org) | 1.100.1 | MIT 或 Apache-2.0 |
 | [python-build-standalone](https://github.com/astral-sh/python-build-standalone)（仅在没有合适的 Python 时） | 3.13.18 | PSF License 等 |

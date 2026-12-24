@@ -28,4 +28,13 @@ function rename(key, a, b) {
   fs.renameSync(fileOf(key, a), to);
 }
 async function trash(key, name) { await shell.trashItem(fileOf(key, name)); }
-module.exports = { dirOf, fileOf, list, read, write, rename, trash };
+/** 所有章节的笔记，按修改时间从新到旧 */
+function notes() {
+  const out = []; const ls = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
+  for (const a of ls(P.workspace)) for (const b of ls(path.join(P.workspace, a))) {
+    const f = path.join(P.workspace, a, b, 'notes.md');
+    try { const text = fs.readFileSync(f, 'utf8'); if (text.trim()) out.push({ key: `${a}/${b}`, text, t: fs.statSync(f).mtimeMs }); } catch { /* 这一章没有笔记 */ }
+  }
+  return out.sort((x, y) => y.t - x.t);
+}
+module.exports = { notes, dirOf, fileOf, list, read, write, rename, trash };

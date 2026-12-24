@@ -3,3 +3,5 @@ app/ui/vendor/
 home/
 dist/
 .DS_Store
+app/pylib/
+app/stubs/

@@ -7,6 +7,9 @@ const pty = require('node-pty');
 const P = require('./paths');
 const T = require('./toolchains');
 const F = require('./files');
+const G = require('./figures');
+const L = require('./library');
+const D = require('./debug');
 const { isWin } = P;
 
 let current = null; // 正在运行的 { stop }
@@ -15,6 +18,11 @@ let seq = 0;
 let runId = 0; // 只有最新一次运行的消息会送到界面
 const q = (s) => (/[\s"&|<>^()]/.test(s) || s === '' ? `"${s.replace(/"/g, '\\"')}"` : s);
 const show = (f, a) => [path.basename(f), ...a.map((x) => (x.startsWith(P.home) ? path.basename(x) : x))].map(q).join(' ');
+
+// 图像后端和 Blender 启动脚本复制到数据文件夹再用：Python 会在旁边写缓存，不能写进已签名的程序包
+const PY = path.join(P.data, 'py');
+function preparePy() { const src = path.join(__dirname, '..', 'py'); fs.mkdirSync(PY, { recursive: true }); for (const n of fs.readdirSync(src)) if (n.endsWith('.py')) fs.copyFileSync(path.join(src, n), path.join(PY, n)); }
+const usesBpy = (src) => { try { return /^[ \t]*(import|from)[ \t]+bpy\b/m.test(fs.readFileSync(src, 'utf8')); } catch { return false; } };
 
 function langOf(name) { return { '.py': 'python', '.c': 'c', '.cpp': 'cpp', '.rs': 'rust' }[path.extname(name)] || null; }
 
@@ -30,10 +38,14 @@ function plan(o) {
   const t = T.get() || {};
   if (!lang) return { error: `${o.name} 不是可运行的源文件` };
   if (lang === 'python') {
+    if (usesBpy(src)) {
+      const b = L.blender(); if (!b) return { error: '这段代码要用 Blender 运行，但没有找到它。安装后重新打开“资料”页，或在那里手动添加 Blender 的位置。' };
+      return { cwd, blender: true, file: b, args: ['--background', '--factory-startup', '--python-exit-code', '1', '--python', path.join(PY, 'blender_run.py'), '--', src, o.figs || P.tmp] };
+    }
     const s = T.selected();
     const py = o.torch ? s.torch : s.python;
     if (!py) return { error: o.torch ? '还没有装 PyTorch。打开右上角“环境”，点“安装 PyTorch”。' : '没有找到 Python。打开右上角“环境”查看。' };
-    return { cwd, file: py, args: [src] };
+    return { cwd, file: py, args: [src], env: { MPLBACKEND: o.figs ? 'module://codedesk_mpl' : 'agg', CODEDESK_FIG_DIR: o.figs || P.tmp, PYTHONPATH: [PY, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter) } };
   }
   const id = crypto.createHash('sha1').update(src).digest('hex').slice(0, 10) + '-' + ++seq;
   const out = path.join(P.build, id + (isWin ? '.exe' : ''));
@@ -110,41 +122,53 @@ function diagnose(log, lang, name) {
   return out.slice(0, 50);
 }
 
-function spawnPty(file, args, cwd, size) {
-  const opt = { name: 'xterm-256color', cols: Math.max(20, size.cols | 0), rows: Math.max(4, size.rows | 0), cwd, env: T.env({ TERM: 'xterm-256color' }) };
+function spawnPty(file, args, cwd, size, extra) {
+  const opt = { name: 'xterm-256color', cols: Math.max(20, size.cols | 0), rows: Math.max(4, size.rows | 0), cwd, env: T.env({ TERM: 'xterm-256color', ...extra }) };
   if (!isWin) return pty.spawn(file, args, opt);
   // chcp 65001 让 C/C++/Rust 直接输出的 UTF-8 中文正常显示（日文、中文系统默认不是 UTF-8）
   const line = [file, ...args].map((x) => `"${x}"`).join(' ');
   return pty.spawn(process.env.ComSpec || 'cmd.exe', `/d /s /c "chcp 65001>nul & ${line}"`, opt);
 }
 
+/** o.debug 是断点行号列表时按调试方式启动，只用于 Python */
 async function run(o, sendRaw) {
-  stop();
+  stop(); D.close();
   const id = ++runId;
   const send = (type, d) => { if (id === runId) sendRaw(type, d); };
   const lang = langOf(o.name);
-  const pl = plan(o);
-  if (pl.error) { send('exit', { error: pl.error, problems: [] }); return; }
+  const figs = G.watch(id, F.dirOf(o.key), (f) => sendRaw('fig', { ...f, key: o.key, from: o.name, run: id }));
+  const pl = plan({ ...o, figs: figs.dir });
+  const finish = (d) => { const n = figs.done(); const b = path.join(figs.dir, 'scene.blend'); send('exit', { ...d, figs: n, blend: pl.blender && fs.existsSync(b) ? id : 0 }); };
+  if (pl.error) { finish({ error: pl.error, problems: [] }); return; }
+  let port = 0; const src = F.fileOf(o.key, o.name);
+  if (o.debug) {
+    if (lang !== 'python' || pl.blender) { finish({ error: pl.blender ? 'bpy 脚本在 Blender 里运行，这里不能单步调试。' : '单步调试目前只支持 Python。', problems: [] }); return; }
+    if (!fs.existsSync(path.join(D.LIB, 'debugpy'))) { finish({ error: '缺少调试组件 debugpy。重新运行一次安装命令即可补上。', problems: [] }); return; }
+    port = await D.freePort(); if (id !== runId) { figs.done(); return; }
+    pl.args = ['-Xfrozen_modules=off', '-m', 'debugpy', '--listen', `127.0.0.1:${port}`, '--wait-for-client', src];
+    pl.env = { ...pl.env, PYTHONPATH: [D.LIB, pl.env.PYTHONPATH].join(path.delimiter), PYDEVD_DISABLE_FILE_VALIDATION: '1' };
+  }
   let problems = [], cms = 0;
   if (pl.compile) {
     send('phase', { phase: 'compile', cmd: show(...pl.compile) });
     const r = await compile(pl, (d) => send('data', d.replace(/\r?\n/g, '\r\n')));
     cms = r.ms; problems = diagnose(r.log, lang, o.name);
-    if (id !== runId) return;
-    if (r.killed) { send('exit', { stopped: true, problems }); return; }
-    if (r.code !== 0) { send('exit', { compileFailed: true, code: r.code, compileMs: cms, problems }); return; }
+    if (id !== runId) { figs.done(); return; }
+    if (r.killed) { finish({ stopped: true, problems }); return; }
+    if (r.code !== 0) { finish({ compileFailed: true, code: r.code, compileMs: cms, problems }); return; }
   }
-  send('phase', { phase: 'run', cmd: show(pl.file, pl.args), compileMs: cms, problems });
+  send('phase', { phase: 'run', cmd: pl.blender ? `blender ${o.name}` : port ? `${path.basename(pl.file)} 调试 ${o.name}` : show(pl.file, pl.args), compileMs: cms, problems });
   const t0 = performance.now();
   let p;
-  try { p = spawnPty(pl.file, pl.args, pl.cwd, o); } catch (e) { send('exit', { error: '启动失败：' + e.message, problems }); return; }
+  try { p = spawnPty(pl.file, pl.args, pl.cwd, o, pl.env); } catch (e) { finish({ error: '启动失败：' + e.message, problems }); return; }
   let tail = '';
   const me = { stopped: false, write: (d) => p.write(d), resize: (c, r) => p.resize(c, r), stop() { me.stopped = true; try { p.kill(); } catch { /* 已退出 */ } } };
   current = me;
   p.onData((d) => { tail = (tail + d).slice(-60000); send('data', d); });
+  if (port) D.attach(port, src, o.debug, () => current === me, (event, body) => send('debug', { event, body })).then((ok) => { if (!ok && current === me) send('debug', { event: 'failed', body: {} }); });
   p.onExit(({ exitCode, signal }) => {
-    if (current === me) current = null;
-    send('exit', { code: exitCode, signal: signal || 0, stopped: me.stopped, runMs: performance.now() - t0, compileMs: cms, hint: me.stopped ? null : explain(exitCode, signal), problems: [...problems, ...diagnose(tail, lang === 'python' || lang === 'rust' ? lang : 'none-', o.name)] });
+    if (current === me) current = null; if (port && id === runId) D.close();
+    finish({ code: exitCode, signal: signal || 0, stopped: me.stopped, runMs: performance.now() - t0, compileMs: cms, hint: me.stopped ? null : explain(exitCode, signal), problems: [...problems, ...diagnose(tail, lang === 'python' || lang === 'rust' ? lang : 'none-', o.name)] });
   });
 }
 function stop() { if (current) current.stop(); }
@@ -153,7 +177,7 @@ const norm = (s) => s.replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd())
 function once(pl, input, limit) {
   return new Promise((res) => {
     const t0 = performance.now(); let out = '', err = '', over = false, big = false;
-    const p = spawn(pl.file, pl.args, { cwd: pl.cwd, env: T.env(), windowsHide: true });
+    const p = spawn(pl.file, pl.args, { cwd: pl.cwd, env: T.env(pl.env), windowsHide: true });
     const to = setTimeout(() => { over = true; p.kill('SIGKILL'); }, limit);
     p.stdout.setEncoding('utf8').on('data', (d) => { out += d; if (out.length > 2e6) { big = true; p.kill('SIGKILL'); } });
     p.stderr.setEncoding('utf8').on('data', (d) => { if (err.length < 2e5) err += d; });
@@ -210,8 +234,16 @@ async function install(steps, send) {
   }
   return { ok: true };
 }
+/** 把这次运行得到的场景复制到这一章的文件夹，再用 Blender 打开。复制后就是用户自己的文件 */
+function openBlend(id, key, name) {
+  const from = path.join(P.build, 'fig-' + Number(id), 'scene.blend'), b = L.blender(); if (!b || !fs.existsSync(from)) throw new Error('场景文件已被清理，请再运行一次');
+  const base = path.basename(name, '.py'), dir = F.dirOf(key); let to = path.join(dir, base + '.blend'), n = 2; while (fs.existsSync(to)) to = path.join(dir, `${base}-${n++}.blend`);
+  fs.copyFileSync(from, to);
+  spawn(b, [to], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+  return path.basename(to);
+}
 module.exports = {
-  run, stop, test, plan, compile, clearBuild, install, openShell, closeShell, diagnose, explain,
+  preparePy, openBlend, run, stop, test, plan, compile, clearBuild, install, openShell, closeShell, diagnose, explain,
   write: (d) => current && current.write && current.write(d),
   resize: (c, r) => { if (current && current.resize) try { current.resize(c, r); } catch { /* 已退出 */ } },
   shellWrite: (d) => shellPty && shellPty.write(d),

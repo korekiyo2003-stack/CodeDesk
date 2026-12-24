@@ -8,10 +8,19 @@
 |---|---|
 | ![左读右写](docs/study.jpg) | ![夜间](docs/night.jpg) |
 
+![单步调试](docs/debug.jpg)
+
 ## 功能
 
 - **11 套教程，1036 章**：每套有概要、前置要求、完整目录和进度，点一下回到上次读到的那一行。也可以添加自己的网站。
 - **真实编译运行**：C 用 GCC 或 Clang，C++23，Rust 2024，Python 3.10 以上，PyTorch 支持 CUDA 与 Apple GPU。不是网页模拟器。
+- **图像页**：matplotlib 的图、训练曲线，以及程序写出的 PNG、PPM 等图片直接显示在旁边，和输出并排。
+- **智能提示**：Python 用 Pyright，C 和 C++ 用 clangd，Rust 用 rust-analyzer。有补全、悬停说明、参数提示、格式化，写错了当场标出来。
+- **Python 单步调试**：点行号设断点，逐行执行，变量刚变化的标黄，可以随时求值。
+- **资料页**：指定一个文件夹，里面的 PDF 教材和论文自动列出封面。PDF 按自带目录变成章节，记住读到第几页，和网站教程一样左读右写。
+- **Blender**：导入 `bpy` 的脚本直接交给已安装的 Blender 运行并出预览图，场景可以一键在 Blender 里打开。
+- **阅读器**：页内查找，原色、护眼、夜间三种底色，选中文字可以摘录到笔记。
+- **快速跳转与学习记录**：`Ctrl+P` 搜章节、文件、资料和操作。记录页有每天的学习时间和全部笔记。
 - **从教程到编辑器**：网页代码块上有“放进编辑器”，没有 `main` 的片段会自动补全外壳。
 - **出错讲人话**：段错误、越界、未定义符号等会解释原因，点错误跳到对应行。
 - **测试用例、每章笔记、内置命令行**。
@@ -27,7 +36,7 @@
 curl -fsSL https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.sh | bash
 ```
 
-程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。不需要管理员密码，请预留 2 GB 空间，装 PyTorch 再加 1.5 GB。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
+程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。不需要管理员密码，请预留 2.5 GB 空间，装 PyTorch 再加 1.5 GB。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
 
 **Windows**（64 位，Windows 10 以上，在 PowerShell 里执行）
 
@@ -47,7 +56,7 @@ git clone https://github.com/korekiyo2003-stack/CodeDesk.git
 cd CodeDesk/app && npm install && npm start
 ```
 
-代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。
+代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。C、C++ 和 Rust 的智能提示需要自己装 `clangd` 和 `rust-analyzer`。
 
 PyTorch 体积大，不随安装脚本下载。打开软件后在“环境”页点“安装 PyTorch”，会按显卡选择版本。
 
@@ -75,7 +84,9 @@ PyTorch 体积大，不随安装脚本下载。打开软件后在“环境”页
 
 ```
 app/main/      主进程：窗口、网页阅读器、编译运行、环境检测、自检
-app/ui/        界面：编辑器、线路图、背景板（scene.js）、教程目录（catalog.json）
+app/ui/        界面：编辑器、线路图、资料页、调试、智能提示、背景板（scene.js）、教程目录（catalog.json）
+app/ui/pdf/    PDF 阅读页
+app/py/        在 Python 和 Blender 里运行的小程序：图像后端、场景预览
 install/       安装脚本和下载清单（packages.txt，含 SHA-256）
 tools/         生成教程目录、整理前端依赖
 ```

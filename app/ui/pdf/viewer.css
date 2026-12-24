@@ -1,0 +1,11 @@
+html,body{height:100%;margin:0;background:#d7dee2;font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+#box{position:absolute;inset:0;overflow:auto;outline:0}
+.pdfViewer .page{margin:0 auto 10px;border:0;box-shadow:0 1px 6px #14212b40}
+#hud{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;margin:0;background:#14212b;color:#fff;border-radius:3px;overflow:hidden;opacity:.35;transition:opacity .15s;font:600 13px/1 Bahnschrift,"DIN Alternate","Microsoft YaHei UI",sans-serif}
+#hud:hover,#hud:focus-within{opacity:1}
+#no{width:4.2em;border:0;background:#0b6e4f;color:#fff;font:inherit;text-align:center;padding:9px 4px;outline:0}#no:focus{background:#ffc400;color:#14212b}
+#of{padding:0 11px}
+#msg{position:fixed;inset:0;display:grid;place-content:center;padding:40px;text-align:center;color:#5b6b76}#msg:empty{display:none}
+[data-paper=sepia] .page canvas{filter:sepia(.35) brightness(.97) contrast(.95)}[data-paper=sepia],[data-paper=sepia] body{background:#cfc6b4}
+[data-paper=night] .page{background:#1b1b1b!important}[data-paper=night] .page canvas{filter:invert(.9) hue-rotate(180deg)}[data-paper=night],[data-paper=night] body{background:#0c1216;color-scheme:dark}
+[data-paper=night] #msg{color:#93a5b0}
