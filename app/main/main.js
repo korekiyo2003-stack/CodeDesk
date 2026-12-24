@@ -154,4 +154,6 @@ app.whenReady().then(async () => {
   session.fromPartition('persist:reader').protocol.handle('doc', docs.handler);
   store.load(); R.clearBuild(); R.preparePy(); create();
 });
-app.on('window-all-closed', () => { R.stop(); R.closeShell(); LSP.stopAll(); D.close(); store.flush(); store.cards.flush(); app.quit(); });
+app.on('window-all-closed', () => app.quit());
+// 用 Cmd+Q 退出时不会触发 window-all-closed，收尾要放在这里
+app.on('will-quit', () => { D.quit(); R.stop(); R.closeShell(); LSP.stopAll(); store.flush(); store.cards.flush(); });

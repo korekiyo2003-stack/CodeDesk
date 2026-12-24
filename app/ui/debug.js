@@ -45,6 +45,7 @@ const Debug = (() => {
   }
   const fname = (f) => (native() ? f.name.replace(/\(.*$/, '').replace(/^main::/, '') : f.name);
   async function event({ event: e, body }) {
+    if (e === 'waiting') { info('等 macOS 允许调试', '#ffc857'); return toast('正在等 macOS 允许调试。看看有没有要求输入密码的系统窗口，可能被别的窗口挡住了'); }
     if (e === 'continued') return resume();
     if (e !== 'stopped') return;
     const n = ++seqNo, st = await call('debug:do', 'stackTrace', { threadId: body.threadId, levels: 50 }); if (n !== seqNo || !on || !st.success) return;

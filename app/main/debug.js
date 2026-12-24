@@ -4,7 +4,7 @@
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const P = require('./paths');
 const T = require('./toolchains');
 const { framed } = require('./lsp');
@@ -32,10 +32,28 @@ function session(input, output, onEvent, onAsk) {
   input.on('error', () => {}); output.on('error', () => {}); input.on('close', () => s.end()); s.output = output;
   return s;
 }
+/**
+ * 适配器自己的子进程（lldb-server、debugserver）。系统没有放行调试时，它们会卡住，适配器退出后还留着。
+ * Windows 上没有这个问题，不用查。返回 { 进程号: 程序名 }
+ */
+function children(proc) {
+  const found = {}; if (P.isWin || !proc.pid) return found;
+  let rows; try { rows = execFileSync('ps', ['-axo', 'pid=,ppid=,comm='], { encoding: 'utf8', timeout: 3000 }).split('\n').map((l) => /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(l)).filter(Boolean); } catch { return found; }
+  for (let from = new Set([String(proc.pid)]); from.size;) { const next = rows.filter((r) => from.has(r[2]) && !found[r[1]]); for (const r of next) found[r[1]] = r[3]; from = new Set(next.map((r) => r[1])); }
+  found.all = Object.fromEntries(rows.map((r) => [r[1], r[3]])); return found;
+}
+const running = new Set();
+/** 结束适配器和 before 里还没退出的子进程。核对程序名，免得误伤后来用了同一个进程号的程序 */
+function kill(proc, before = children(proc)) {
+  running.delete(proc); const { all: _, ...old } = before, now = Object.keys(old).length ? children(process).all || {} : {};
+  proc.kill(); for (const [pid, name] of Object.entries(old)) if (now[pid] === name) try { process.kill(+pid, 'SIGKILL'); } catch { /* 已退出 */ }
+}
+/** 软件退出时用，不等了 */
+function quit() { cur = null; for (const p of [...running]) kill(p); }
 function close() {
   const s = cur; if (!s) return; cur = null;
   // 先请适配器结束被调试的程序，再让它自己退出
-  s.ask('disconnect', { terminateDebuggee: true }); setTimeout(() => { s.output.destroy(); s.proc.kill(); }, 700).unref();
+  const before = children(s.proc); s.ask('disconnect', { terminateDebuggee: true }); setTimeout(() => { s.output.destroy(); kill(s.proc, before); }, 700).unref();
   s.end();
 }
 /** 发一条请求并等回应 */
@@ -61,20 +79,23 @@ async function launch({ lang, program, python, cwd, breaks, py, alive, terminal,
   close(); const native = lang !== 'python', port = native ? await freePort() : 0; let dead = false, err = '';
   const proc = native ? spawn(ADAPTER, ['--port', String(port)], { cwd: LLDB, env: T.env(), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
     : spawn(python, ['-Xfrozen_modules=off', path.join(LIB, 'debugpy', 'adapter')], { cwd: LIB, env: T.env(PYENV), windowsHide: true, stdio: 'pipe' });
-  proc.stderr.setEncoding('utf8').on('data', (d) => { err = (err + d).slice(-1500); });
+  running.add(proc); proc.stderr.setEncoding('utf8').on('data', (d) => { err = (err + d).slice(-1500); });
   proc.on('error', (e) => { dead = true; err += e.message; });
-  let s = null; proc.on('exit', () => { dead = true; if (s) s.end(); });
-  const why = (t) => [t, err.trim()].filter(Boolean).join('。');
+  let s = null; proc.on('exit', () => { running.delete(proc); dead = true; if (s) s.end(); });
+  const why = (t) => (process.platform === 'darwin' && /not allowed to attach/i.test(t) ? 'macOS 没有允许调试。请先解锁屏幕再点一次“调试”，系统弹出“开发者工具访问”时输入开机密码，每次登录只问一次'
+    : [t, err.trim()].filter(Boolean).join('。'));
   let input = proc.stdout, output = proc.stdin;
-  if (native) { const sock = await dial(port, () => dead || !alive()); if (sock) { input = output = sock; sock.on('close', () => proc.kill()); } }
-  if (dead || !alive() || !output) { proc.kill(); return why('调试器没有启动'); }
+  if (native) { const sock = await dial(port, () => dead || !alive()); if (sock) { input = output = sock; sock.on('close', () => { if (running.has(proc)) kill(proc); }); } }
+  if (dead || !alive() || !output) { kill(proc); return why('调试器没有启动'); }
   cur = s = session(input, output, onEvent, async (cmd, a) => (cmd === 'runInTerminal' ? { shellProcessId: terminal(a.args[0], a.args.slice(1).filter((x) => x !== '--clear-screen'), a.env) } : null));
   s.native = native; s.proc = proc;
   await s.ask('initialize', { ...HELLO, adapterID: native ? 'lldb' : 'python' });
   const common = { name: path.basename(program), program, args: [], cwd };
   const launched = s.ask('launch', native ? { ...common, type: 'lldb', terminal: 'integrated', sourceLanguages: [lang], breakpointMode: 'file', initCommands: [`command script import "${py.replace(/\\/g, '/')}"`] }
     : { ...common, type: 'python', python: [python, '-Xfrozen_modules=off'], console: 'integratedTerminal', justMyCode: true, subProcess: false, variablePresentation: { special: 'hide', function: 'hide', class: 'group', protected: 'inline' } });
-  let failed = ''; launched.then((r) => { if (!r.success) { failed = why(r.message || '程序没有启动'); s.ready(); } });
+  // Mac 第一次调试要等人在系统弹窗里输入密码，只看软件会以为卡住了
+  const slow = native && process.platform === 'darwin' && setTimeout(() => { if (cur === s) onEvent('waiting', {}); }, 6000);
+  let failed = ''; launched.then((r) => { clearTimeout(slow); if (!r.success) { failed = why(r.message || '程序没有启动'); s.ready(); } });
   await s.inited; if (failed || cur !== s) { if (cur === s) close(); return failed || why('调试器中途退出'); }
   if (native && !Object.values(breaks).some((l) => l.length)) await s.ask('setFunctionBreakpoints', { breakpoints: [{ name: 'main' }] });
   else for (const [f, l] of Object.entries(breaks)) await setBreakpoints(f, l);
@@ -90,4 +111,4 @@ function declared(frameId) {
     s.ask('evaluate', { expression: 'codedesk_vars', frameId, context: 'repl' });
   });
 }
-module.exports = { LIB, PYENV, launch, request, setBreakpoints, declared, close, active: () => !!cur, hasNative: () => fs.existsSync(ADAPTER) };
+module.exports = { quit, LIB, PYENV, launch, request, setBreakpoints, declared, close, active: () => !!cur, hasNative: () => fs.existsSync(ADAPTER) };
