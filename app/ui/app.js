@@ -66,7 +66,8 @@ function go(v) {
   if (v === 'env') { drawEnv(); crumbs('环境'); }
   if (v === 'lib') { Lib.draw(); crumbs('资料'); }
   if (v === 'log') { Log.draw(); crumbs('学习记录'); }
-  if (v === 'study') { layout(); }
+  if (v === 'study') { crumbs(C.title, C.flat[cur].t); layout(); }
+  else if (C) $('#crumbs').append(h('button', { class: 'backto', onclick: () => go('study') }, `回到 ${C.flat[cur].t}`));
 }
 const mac = /Mac/.test(navigator.platform), modOf = (e) => (mac ? e.metaKey : e.ctrlKey);
 const crumbs = (a, b) => $('#crumbs').replaceChildren(...(a ? [a, b ? ' ' : '', b ? h('b', {}, b) : ''] : []));
