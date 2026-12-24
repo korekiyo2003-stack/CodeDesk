@@ -88,7 +88,7 @@ app/ui/        界面：编辑器、线路图、资料页、调试、智能提�
 app/ui/pdf/    PDF 阅读页
 app/py/        在 Python 和 Blender 里运行的小程序：图像后端、场景预览
 install/       安装脚本和下载清单（packages.txt，含 SHA-256）
-tools/         生成教程目录、整理前端依赖
+tools/         生成教程目录、整理前端依赖、真机验收脚本
 ```
 
 ## 许可
