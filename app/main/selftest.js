@@ -42,16 +42,22 @@ function live(key, [label, id, name, lang, code, want]) {
   LSP.start(id, got).then((r) => { if (!r) { clearTimeout(timer); return end(false, '没有安装，重新运行一次安装命令即可补上'); } i = r; say({ id: 1, method: 'initialize', params: { processId: process.pid, rootUri: i.root, initializationOptions: id === 'rust' ? conf() : {}, capabilities: { workspace: { configuration: true }, textDocument: { synchronization: { didSave: true }, publishDiagnostics: {} } } } }); });
   return done;
 }
-/** 调试：在第二行停下，读出变量的值 */
-async function debug(key) {
-  const label = '调试 Python', t0 = Date.now(); F.write(key, 'dbg.py', 'x = 41\nx += 1\nprint(x)\n');
+// 调试：停在断点，读出变量的值
+const DEBUG = [
+  ['调试 Python', 'dbg.py', 'x = 41\nx += 1\nprint(x)\n', 2, 'x', '41'],
+  ['调试 C++', 'dbg.cpp', '#include <iostream>\n#include <vector>\nint main() {\n    std::vector<int> v{7, 41};\n    int x = v[1];\n    std::cout << x;\n}\n', 6, 'v[1]', '41'],
+  ['调试 Rust', 'dbg.rs', 'fn main() {\n    let v = vec![7, 41];\n    let x: i32 = v[1];\n    println!("{x}");\n}\n', 4, 'v[1]', '41'],
+];
+async function debug(key, [label, name, code, line, expression, want]) {
+  const t0 = Date.now(); F.write(key, name, code);
   return new Promise((res) => {
-    const end = (ok, detail) => { clearTimeout(timer); R.stop(); res({ label, ok, ms: Date.now() - t0, detail }); }, timer = setTimeout(() => end(false, '40 秒内没有停在断点'), 40000);
-    R.run({ key, name: 'dbg.py', cols: 80, rows: 20, debug: [2] }, async (type, d) => {
-      if (type === 'exit') end(false, d.error || '程序没有停在断点就结束了');
+    const end = (ok, detail) => { clearTimeout(timer); R.stop(); setTimeout(() => res({ label, ok, ms: Date.now() - t0, detail }), 900); }, timer = setTimeout(() => end(false, '60 秒内没有停在断点'), 60000); let log = '';
+    R.run({ key, name, cols: 80, rows: 20, debug: { [name]: [line] } }, async (type, d) => {
+      if (type === 'data') log = (log + d).slice(-2000);
+      if (type === 'exit') end(false, d.error || '程序没有停在断点就结束了。' + log);
       if (type !== 'debug' || d.event !== 'stopped') return;
-      const st = await D.request('stackTrace', { threadId: d.body.threadId }), f = st.success && st.body.stackFrames[0], v = f && (await D.request('evaluate', { expression: 'x', frameId: f.id, context: 'watch' }));
-      end(!!v && v.success && v.body.result === '41', v && v.success ? '' : '读不到变量');
+      const st = await D.request('stackTrace', { threadId: d.body.threadId }), f = st.success && st.body.stackFrames[0], v = f && (await D.request('evaluate', { expression, frameId: f.id, context: 'watch' }));
+      end(!!v && v.success && v.body.result === want, v && v.success && v.body.result === want ? '' : '读不到变量：' + JSON.stringify(v || st).slice(0, 300));
     });
   });
 }
@@ -63,11 +69,11 @@ module.exports = async function selftest() {
     const c = r.results && r.results[0];
     res.push({ label, ok: !!c && c.status === 'pass', ms: c ? Math.round(c.ms) : 0, detail: r.error || r.compileLog || (c && c.status !== 'pass' ? [c.status, c.hint, c.err, c.out].filter(Boolean).join('\n') : c && c.err.trim()) || '' });
   }
-  if (T.selected().python) res.push(await debug(key));
+  for (const c of DEBUG) if (c[1] !== 'dbg.py' || T.selected().python) res.push(await debug(key, c));
   for (const c of LIVE) res.push(await live(key, c));
   L.load(); const b = L.blender();
   if (b) { F.write(key, 'scene.py', 'import bpy\nprint("平方和", sum(i * i for i in range(1, int(input()) + 1)))\n'); const r = await R.test({ key, name: 'scene.py', limit: 120000, cases: [{ in: '4\n', out: '' }] }), c = r.results && r.results[0]; res.push({ label: 'Blender', ok: !!c && /平方和 30/.test(c.out), ms: c ? Math.round(c.ms) : 0, detail: c && /平方和 30/.test(c.out) ? b : r.error || (c && (c.err || c.out).slice(-600)) || '' }); }
-  await new Promise((r) => setTimeout(r, 400)); // 等语言服务和调试的程序放开文件
+  await new Promise((r) => setTimeout(r, 900)); // 等语言服务和调试的程序放开文件
   fs.rmSync(F.dirOf(key).replace(/run$/, ''), { recursive: true, force: true });
   return res;
 };

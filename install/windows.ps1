@@ -53,6 +53,7 @@ try {
   foreach ($x in 'cmaps', 'standard_fonts', 'wasm', 'iccs', 'web\images') { Copy-Tree "$from\$x" "$pj\$x" }
   New-Item -ItemType Directory -Force "$pj\build" | Out-Null
   Copy-Item "$from\LICENSE" $pj; Copy-Item "$from\web\pdf_viewer.css", "$from\web\pdf_viewer.mjs" "$pj\web"; Copy-Item "$from\build\pdf.min.mjs", "$from\build\pdf.worker.min.mjs" "$pj\build"
+  Expand-Pkg fsrs "$tmp\fsrs"; New-Item -ItemType Directory -Force "$app\ui\vendor\fsrs" | Out-Null; Copy-Item "$tmp\fsrs\package\dist\index.umd.js", "$tmp\fsrs\package\LICENSE" "$app\ui\vendor\fsrs"
   Expand-Pkg debugpy "$app\pylib"; Expand-Pkg bpy-stubs "$app\stubs"
   if (Test-Path "$Dir\resources\app") { Remove-Item "$Dir\resources\app" -Recurse -Force }
   Copy-Tree "$tmp\e" $Dir
@@ -84,6 +85,7 @@ try {
   if (-not (Test-Have 'rust-src')) { Expand-Pkg rust-src "$tmp\rs"; Set-Tool rust-src (Get-Item "$tmp\rs\*\rust-src\lib\rustlib\src\rust\library").FullName 'library' }
   if (-not (Test-Have 'rust-analyzer')) { Expand-Pkg rust-analyzer "$tmp\ra"; Set-Tool rust-analyzer "$tmp\ra" 'bin' }
   if (-not (Test-Have 'clangd')) { Expand-Pkg clangd "$tmp\cl"; Set-Tool clangd (Get-Item "$tmp\cl\clangd_*").FullName '' }
+  if (-not (Test-Have 'codelldb')) { Expand-Pkg codelldb "$tmp\db"; Set-Tool codelldb "$tmp\db\extension" '' }
   & "$tc\rust-analyzer\bin\rust-analyzer.exe" --version
   & "$tc\clangd\bin\clangd.exe" --version | Select-Object -First 1
   $py = Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'WindowsApps' } | ForEach-Object { $_.Source } |

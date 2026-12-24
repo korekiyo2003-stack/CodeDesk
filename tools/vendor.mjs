@@ -11,6 +11,7 @@ for (const [a, b] of [['xterm/lib/xterm.js', 'xterm.js'], ['xterm/css/xterm.css'
 // PDF 阅读：只取用到的部分
 const pj = join(nm, 'pdfjs-dist'), pv = join(v, 'pdfjs');
 for (const d of ['cmaps', 'standard_fonts', 'wasm', 'iccs', 'web/images', 'web/pdf_viewer.css', 'web/pdf_viewer.mjs', 'build/pdf.min.mjs', 'build/pdf.worker.min.mjs', 'LICENSE']) cpSync(join(pj, d), join(pv, d), { recursive: true });
+mkdirSync(join(v, 'fsrs'), { recursive: true }); for (const f of ['dist/index.umd.js', 'LICENSE']) cpSync(join(nm, 'ts-fsrs', f), join(v, 'fsrs', f.split('/').pop()));
 // npm 包里的 spawn-helper 有时丢失可执行权限，Mac 上会导致终端打不开
 for (const a of ['arm64', 'x64']) { const f = join(nm, `node-pty/prebuilds/darwin-${a}/spawn-helper`); if (existsSync(f)) chmodSync(f, 0o755); }
 // 单步调试（debugpy）和 Blender 的代码提示，下载项与安装脚本共用一份清单

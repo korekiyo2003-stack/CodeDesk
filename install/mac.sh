@@ -49,6 +49,7 @@ for n in pyright pdfjs; do f="$(get $n)"; unpack "$f" "$tmp/$n"; done
 rm -f "$tmp/pyright/package/dist/"*.map; mv "$tmp/pyright/package" "$res/app/node_modules/pyright"
 pj="$res/app/ui/vendor/pdfjs"; mkdir -p "$pj/build" "$pj/web"
 for x in cmaps standard_fonts wasm iccs LICENSE web/images web/pdf_viewer.css web/pdf_viewer.mjs build/pdf.min.mjs build/pdf.worker.min.mjs; do cp -R "$tmp/pdfjs/package/$x" "$pj/$x"; done
+f="$(get fsrs)"; unpack "$f" "$tmp/fsrs"; mkdir -p "$res/app/ui/vendor/fsrs"; cp "$tmp/fsrs/package/dist/index.umd.js" "$tmp/fsrs/package/LICENSE" "$res/app/ui/vendor/fsrs/"
 f="$(get debugpy)"; unpack "$f" "$res/app/pylib"
 f="$(get bpy-stubs)"; unpack "$f" "$res/app/stubs"
 cp "$src/app/ui/icon.icns" "$res/codedesk.icns"
@@ -107,6 +108,12 @@ if ! have rust-analyzer; then
   f="$(get rust-analyzer)"; rm -rf "$home/toolchains/rust-analyzer"; mkdir -p "$home/toolchains/rust-analyzer/bin"
   gunzip -c "$f" > "$home/toolchains/rust-analyzer/bin/rust-analyzer"; chmod +x "$home/toolchains/rust-analyzer/bin/rust-analyzer"; rm -f "$f"
   "$home/toolchains/rust-analyzer/bin/rust-analyzer" --version && sum_of rust-analyzer > "$home/toolchains/rust-analyzer/version"
+fi
+
+if ! have codelldb; then
+  f="$(get codelldb)"; ditto -x -k "$f" "$tmp/lldb"; rm -rf "$f" "$home/toolchains/codelldb"
+  mv "$tmp/lldb/extension" "$home/toolchains/codelldb"; chmod +x "$home/toolchains/codelldb"/{adapter/codelldb,bin/*,lldb/bin/*}
+  sum_of codelldb > "$home/toolchains/codelldb/version"
 fi
 
 say '4/4 自检'

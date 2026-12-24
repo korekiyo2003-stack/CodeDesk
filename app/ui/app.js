@@ -422,7 +422,7 @@ async function openShell() {
   await call('shell:open', shellOn, { cols: sh.cols, rows: sh.rows }); sh.focus();
 }
 desk.on('shell:data', (d) => sh && sh.write(d)); desk.on('shell:exit', () => { shellOn = null; sh && sh.write('\r\n命令行已退出，再点一次“命令行”重新打开。\r\n'); });
-const busy = (b) => { running = b; const r = $('#runBtn'); r.classList.toggle('busy', b); $('span', r).textContent = b ? '停止' : '运行'; $('#dbgBtn').hidden = b || !(file && file.name.endsWith('.py')); };
+const busy = (b) => { running = b; const r = $('#runBtn'); r.classList.toggle('busy', b); $('span', r).textContent = b ? '停止' : '运行'; $('#dbgBtn').hidden = b || !Debug.can(); };
 const info = (t, c = '') => { const e = $('#runInfo'); e.textContent = t; e.style.color = c; e.title = t; };
 const ms = (x) => (x >= 1000 ? (x / 1000).toFixed(2) + ' 秒' : Math.round(x) + ' 毫秒');
 const debugRun = () => { if (!running) run(Debug.plan()); };

@@ -5,7 +5,7 @@ const Jump = (() => {
   const commands = () => {
     const inStudy = view === 'study', c = [];
     const add = (t, f, tip = '') => c.push({ g: '操作', t, s: tip, f });
-    if (inStudy) { add('运行', () => run(), mac ? '⌘↵' : 'Ctrl+Enter'); if (file && file.name.endsWith('.py')) add('调试', () => debugRun()); add('在这一页里查找', () => Find.open(), mac ? '⌘F' : 'Ctrl+F'); add('新建文件', newFile); add('格式化代码', () => ed.getAction('editor.action.formatDocument')?.run()); add('标记学完', () => $('#doneCh').click()); for (const [k, n] of [['term', '输出'], ['fig', '图像'], ['vars', '变量'], ['test', '测试用例'], ['prob', '问题'], ['note', '笔记'], ['shell', '命令行']]) add('打开' + n, () => tab(k)); add('切换阅读底色', () => $('#tPaper').click()); }
+    if (inStudy) { add('运行', () => run(), mac ? '⌘↵' : 'Ctrl+Enter'); if (Debug.can()) add('调试', () => debugRun()); add('在这一页里查找', () => Find.open(), mac ? '⌘F' : 'Ctrl+F'); add('新建文件', newFile); add('格式化代码', () => ed.getAction('editor.action.formatDocument')?.run()); add('标记学完', () => $('#doneCh').click()); for (const [k, n] of [['term', '输出'], ['fig', '图像'], ['vars', '变量'], ['test', '测试用例'], ['prob', '问题'], ['note', '笔记'], ['shell', '命令行']]) add('打开' + n, () => tab(k)); add('切换阅读底色', () => $('#tPaper').click()); }
     add('回到线路图', () => go('map')); add('资料', () => go('lib')); add('学习记录和笔记', () => go('log')); add('环境', () => go('env')); add('切换昼夜', () => $('#themeTgl').click());
     return c;
   };

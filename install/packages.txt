@@ -8,9 +8,14 @@ all pdfjs https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz 7461aef
 all debugpy https://files.pythonhosted.org/packages/04/90/727107de3bd0293183e511ef2dd89b2997b115593dfb8b0f58307f2ef11c/debugpy-1.8.23-py2.py3-none-any.whl 3de923cdca73124a59f380cef34fbfd7c04d1b9640128247551959f85a9c9813
 all bpy-stubs https://files.pythonhosted.org/packages/9b/19/dea0b1738d052d6a8877340e58008d54d553188418f1f25a6615136baa04/fake_bpy_module_latest-20261222-py3-none-any.whl 7aeff8648de4b778d0075aace9578b45faa4bada928d1be236561197ed6db13a
 all rust-src https://static.rust-lang.org/dist/2026-11-27/rust-src-1.100.1.tar.xz 7fa2b6310c255785f6567c5745b38a7c75070703f777d0c8c53a867019b31128
+all fsrs https://registry.npmjs.org/ts-fsrs/-/ts-fsrs-6.0.1.tgz 34651023d81777304ee9f07bd456620e0cccd823e36f0e5c667b234ce204e3e1
 mac-arm64 rust-analyzer https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-21/rust-analyzer-aarch64-apple-darwin.gz eb71f5344cb3ab3c91ebd392390388d829c82fe2629a421871cc7247534aad7d
 mac-x64 rust-analyzer https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-21/rust-analyzer-x86_64-apple-darwin.gz fab6a5fbfcfd6acfd5367de920f25b2cc48a2be6fb20eb3e6a15afdd1db04bd1
 win-x64 rust-analyzer https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-21/rust-analyzer-x86_64-pc-windows-msvc.zip 7017954a289487bf62a7d72a95f122ad70278a24bbbb8914b30492bb73ab7138
+mac-arm64 codelldb https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-darwin-arm64.vsix 2f114a990e1b368dd1dbd33c80c0e719767af2d228391ec0df0571c957f9ac91
+mac-x64 codelldb https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-darwin-x64.vsix e25cc716b94c62c07fec268ff2785d2b797245b160502baef8b9c970a0c4d8e8
+win-x64 codelldb https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-win32-x64.vsix a916e509308dac817732f63ca604a8b93ed29cd16f38a2fa9f0b64ed58e8f51a
+linux-x64 codelldb https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-linux-x64.vsix 1cd7f386598022b51a5b93b9ffa23e812b23f519cfe1833384ec4bef4bfd1be1
 win-x64 clangd https://github.com/clangd/clangd/releases/download/22.1.6/clangd-windows-22.1.6.zip ce54f16e0b4fd76d450eeda9664420b195360b73febcfe40e661108fa57f2ce1
 mac-arm64 electron https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-darwin-arm64.zip 4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e
 mac-arm64 python https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8
