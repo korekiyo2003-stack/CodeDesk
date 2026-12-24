@@ -151,16 +151,11 @@ async function run(o, sendRaw) {
   const pl = plan({ ...o, figs: figs.dir });
   const finish = (d) => { const n = figs.done(); const b = path.join(figs.dir, 'scene.blend'); send('exit', { ...d, figs: n, blend: pl.blender && fs.existsSync(b) ? id : 0 }); };
   if (pl.error) { finish({ error: pl.error, problems: [] }); return; }
-  let port = 0; const src = F.fileOf(o.key, o.name), native = !!o.debug && lang !== 'python';
+  const src = F.fileOf(o.key, o.name), native = !!o.debug && lang !== 'python', script = o.debug && !native;
   const breaks = Object.fromEntries(Object.entries(o.debug || {}).map(([n, l]) => [F.fileOf(o.key, n), l]));
   if (o.debug) {
     if (pl.blender) { finish({ error: 'bpy 脚本在 Blender 里运行，这里不能单步调试。', problems: [] }); return; }
     if (native ? !D.hasNative() : !fs.existsSync(path.join(D.LIB, 'debugpy'))) { finish({ error: `缺少调试组件 ${native ? 'CodeLLDB' : 'debugpy'}。重新运行一次安装命令即可补上。`, problems: [] }); return; }
-    if (!native) {
-      port = await D.freePort(); if (id !== runId) { figs.done(); return; }
-      pl.args = ['-Xfrozen_modules=off', '-m', 'debugpy', '--listen', `127.0.0.1:${port}`, '--wait-for-client', src];
-      pl.env = { ...pl.env, PYTHONPATH: [D.LIB, pl.env.PYTHONPATH].join(path.delimiter), PYDEVD_DISABLE_FILE_VALIDATION: '1' };
-    }
   }
   let problems = [], cms = 0;
   if (pl.compile) {
@@ -174,7 +169,7 @@ async function run(o, sendRaw) {
   send('phase', { phase: 'run', cmd: pl.blender ? `blender ${o.name}` : o.debug ? `调试 ${o.name}` : show(pl.file, pl.args), compileMs: cms, problems });
   const t0 = performance.now();
   let tail = '', p = null, exited = null, crash = null, fatal = null, over = false;
-  const me = { stopped: false, write: (d) => p && p.write(d), resize: (c, r) => p && p.resize(c, r), stop() { me.stopped = true; if (native) D.close(); if (native && !p) return end(0, 0); try { p.kill(); } catch { /* 已退出 */ } } };
+  const me = { stopped: false, write: (d) => p && p.write(d), resize: (c, r) => p && p.resize(c, r), stop() { me.stopped = true; if (o.debug) D.close(); if (!p) return end(0, 0); try { p.kill(); } catch { /* 已退出 */ } } };
   current = me;
   const end = (code, signal) => {
     if (over) return; over = true;
@@ -182,7 +177,7 @@ async function run(o, sendRaw) {
     finish({ code, signal: signal || 0, stopped: me.stopped, runMs: performance.now() - t0, compileMs: cms, hint: me.stopped ? null : crash || explain(code, signal), problems: [...problems, ...diagnose(tail, lang === 'python' || lang === 'rust' ? lang : '', o.name)] });
   };
   const start = (file, args, env) => {
-    p = spawnPty(file, args, pl.cwd, o, env);
+    p = spawnPty(file, args, pl.cwd, o, script ? { ...pl.env, ...env, ...D.PYENV } : env);
     p.onData((d) => { tail = (tail + d).slice(-60000); send('data', d); });
     // 调试 C、C++、Rust 时终端里是调试器的启动器，返回值要用调试器报告的那个
     p.onExit(async ({ exitCode, signal }) => { if (native && !me.stopped) await new Promise((r) => setTimeout(r, 1500)); end(native && exited !== null ? exited : exitCode, native ? 0 : signal); });
@@ -197,13 +192,12 @@ async function run(o, sendRaw) {
     // 程序结束后启动器还在等调试器，由这里收尾。稍等一下，让最后的输出先显示完
     if (event === 'terminated' && native) setTimeout(() => { end(exited === null ? 0 : exited, 0); if (p) try { p.kill(); } catch { /* 已退出 */ } }, 150);
   };
-  if (native) {
-    let why; try { why = await D.launch({ program: pl.file, cwd: pl.cwd, lang, breaks, py: path.join(PY, 'codedesk_lldb.py'), alive: () => current === me, terminal: start, onEvent: event }); } catch (e) { why = e.message; }
+  if (o.debug) {
+    let why; try { why = await D.launch({ program: native ? pl.file : src, python: pl.file, cwd: pl.cwd, lang, breaks, py: path.join(PY, 'codedesk_lldb.py'), alive: () => current === me, terminal: start, onEvent: event }); } catch (e) { why = e.message; }
     if (why && current === me) { if (p) try { p.kill(); } catch { /* 已退出 */ } over = true; current = null; finish({ error: '调试没有启动：' + why, problems }); }
     return;
   }
   try { start(pl.file, pl.args, pl.env); } catch (e) { current = null; finish({ error: '启动失败：' + e.message, problems }); return; }
-  if (port) D.attach(port, breaks, () => current === me, event).then((ok) => { if (!ok && current === me) send('debug', { event: 'failed', body: {} }); });
 }
 function stop() { if (current) current.stop(); }
 const GO = new Set(['continue', 'next', 'stepIn', 'stepOut']);

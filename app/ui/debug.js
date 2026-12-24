@@ -30,7 +30,7 @@ const Debug = (() => {
   const sync = () => { if (file && marks.has(file.id) && (S.breaks || {})[file.id]) { S.breaks[file.id] = lines(); } };
   function showLine() { if (line) line.clear(); const f = stack[frame]; if (stopped && f && file && f.source && f.source.path && f.source.path.replace(/\\/g, '/').endsWith(`${file.k}/${file.name}`)) { line = ed.createDecorationsCollection([{ range: new monaco.Range(f.line, 1, f.line, 1), options: { isWholeLine: true, className: 'dbgLine', glyphMarginClassName: 'dbgArrow' } }]); ed.revealLineInCenterIfOutsideViewport(f.line); } }
   const act = (c) => { if (!stopped) return; const t = stopped.threadId; resume(); call('debug:do', c, { threadId: t }); };
-  function resume() { stopped = null; stack = []; if (line) line.clear(); draw(); }
+  function resume() { seqNo++; stopped = null; stack = []; if (line) line.clear(); draw(); }
   async function vars(ref) { const r = await call('debug:do', 'variables', { variablesReference: ref }); return r.success ? r.body.variables.filter((v) => v.name !== '[raw]') : []; }
   /** 去掉类型里标准库的内部写法，只留平时会写的部分 */
   const RUST = { 'unsigned long long': 'usize/u64', 'unsigned long': 'usize/u64', 'long long': 'isize/i64', long: 'isize/i64', 'unsigned int': 'u32', int: 'i32', 'unsigned short': 'u16', short: 'i16', 'unsigned char': 'u8', 'signed char': 'i8', char: 'i8', double: 'f64', float: 'f32', char32_t: 'char' };
@@ -45,7 +45,6 @@ const Debug = (() => {
   }
   const fname = (f) => (native() ? f.name.replace(/\(.*$/, '').replace(/^main::/, '') : f.name);
   async function event({ event: e, body }) {
-    if (e === 'failed') return toast('调试器没有连上，程序会停在等待状态，请先停止');
     if (e === 'continued') return resume();
     if (e !== 'stopped') return;
     const n = ++seqNo, st = await call('debug:do', 'stackTrace', { threadId: body.threadId, levels: 50 }); if (n !== seqNo || !on || !st.success) return;

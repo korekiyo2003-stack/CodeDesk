@@ -51,7 +51,7 @@ const DEBUG = [
 async function debug(key, [label, name, code, line, expression, want]) {
   const t0 = Date.now(); F.write(key, name, code);
   return new Promise((res) => {
-    const end = (ok, detail) => { clearTimeout(timer); R.stop(); setTimeout(() => res({ label, ok, ms: Date.now() - t0, detail }), 900); }, timer = setTimeout(() => end(false, '60 秒内没有停在断点'), 60000); let log = '';
+    const end = (ok, detail) => { clearTimeout(timer); R.stop(); setTimeout(() => res({ label, ok, ms: Date.now() - t0, detail }), 900); }, timer = setTimeout(() => end(false, '60 秒内没有停在断点。' + log), 60000); let log = '';
     R.run({ key, name, cols: 80, rows: 20, debug: { [name]: [line] } }, async (type, d) => {
       if (type === 'data') log = (log + d).slice(-2000);
       if (type === 'exit') end(false, d.error || '程序没有停在断点就结束了。' + log);
