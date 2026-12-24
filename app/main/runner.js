@@ -138,6 +138,9 @@ function whyStopped({ reason, description = '', text = '' }) {
   return sig ? explain(0, sig[1]) : null;
 }
 
+/** Windows 上 LLDB 继续运行时会吞掉硬件异常，出错的那条指令会反复执行，程序永远不会结束。返回这种异常的代码 */
+function fatalCode({ reason, description = '', text = '' }) { const m = isWin && reason === 'exception' && /0x(c0[0-9a-f]{6})\b/i.exec(`${description} ${text}`); return m ? parseInt(m[1], 16) | 0 : null; }
+
 /** o.debug 是 { 文件名: [断点行号] } 时按调试方式启动 */
 async function run(o, sendRaw) {
   stop(); D.close();
@@ -170,7 +173,7 @@ async function run(o, sendRaw) {
   }
   send('phase', { phase: 'run', cmd: pl.blender ? `blender ${o.name}` : o.debug ? `调试 ${o.name}` : show(pl.file, pl.args), compileMs: cms, problems });
   const t0 = performance.now();
-  let tail = '', p = null, exited = null, crash = null, over = false;
+  let tail = '', p = null, exited = null, crash = null, fatal = null, over = false;
   const me = { stopped: false, write: (d) => p && p.write(d), resize: (c, r) => p && p.resize(c, r), stop() { me.stopped = true; if (native) D.close(); if (native && !p) return end(0, 0); try { p.kill(); } catch { /* 已退出 */ } } };
   current = me;
   const end = (code, signal) => {
@@ -185,9 +188,11 @@ async function run(o, sendRaw) {
     p.onExit(async ({ exitCode, signal }) => { if (native && !me.stopped) await new Promise((r) => setTimeout(r, 1500)); end(native && exited !== null ? exited : exitCode, native ? 0 : signal); });
     return p.pid;
   };
+  // 停在这种异常上时，再继续就等于让程序因它退出
+  me.die = () => { if (fatal === null || over) return false; end(fatal, 0); if (p) try { p.kill(); } catch { /* 已退出 */ } return true; };
   const event = (event, body) => {
     if (event === 'exited') exited = body.exitCode;
-    if (event === 'stopped') { crash = native ? whyStopped(body) : null; body = { ...body, hint: crash }; }
+    if (event === 'stopped') { crash = native ? whyStopped(body) : null; fatal = native ? fatalCode(body) : null; body = { ...body, hint: crash }; }
     send('debug', { event, body });
     // 程序结束后启动器还在等调试器，由这里收尾。稍等一下，让最后的输出先显示完
     if (event === 'terminated' && native) setTimeout(() => { end(exited === null ? 0 : exited, 0); if (p) try { p.kill(); } catch { /* 已退出 */ } }, 150);
@@ -201,6 +206,9 @@ async function run(o, sendRaw) {
   if (port) D.attach(port, breaks, () => current === me, event).then((ok) => { if (!ok && current === me) send('debug', { event: 'failed', body: {} }); });
 }
 function stop() { if (current) current.stop(); }
+const GO = new Set(['continue', 'next', 'stepIn', 'stepOut']);
+/** 停在无法继续的异常上时，“继续”和单步都让程序以该异常结束。返回 true 表示已经处理 */
+const die = (c) => GO.has(c) && !!(current && current.die && current.die());
 
 const norm = (s) => s.replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trimEnd();
 function once(pl, input, limit) {
@@ -272,7 +280,7 @@ function openBlend(id, key, name) {
   return path.basename(to);
 }
 module.exports = {
-  preparePy, openBlend, run, stop, test, plan, compile, clearBuild, install, openShell, closeShell, diagnose, explain,
+  preparePy, openBlend, run, stop, die, test, plan, compile, clearBuild, install, openShell, closeShell, diagnose, explain,
   write: (d) => current && current.write && current.write(d),
   resize: (c, r) => { if (current && current.resize) try { current.resize(c, r); } catch { /* 已退出 */ } },
   shellWrite: (d) => shellPty && shellPty.write(d),

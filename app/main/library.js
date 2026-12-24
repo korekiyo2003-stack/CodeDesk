@@ -5,11 +5,12 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { app, nativeImage, shell } = require('electron');
+const { app, shell } = require('electron');
 const P = require('./paths');
 const FILE = path.join(P.data, 'library.json');
 const LANGS = new Set(['python', 'pytorch', 'c', 'cpp', 'rust']);
 let conf = null, items = new Map(), tools = new Map();
+const icons = new Map(); // 从程序里取出的图标，路径 → data 网址
 
 const text = (v, n = 300) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, n) : '');
 const exists = (f) => { try { fs.accessSync(f); return true; } catch { return false; } };
@@ -112,6 +113,11 @@ module.exports = {
   reveal(id) { ready(); const b = items.get(id); if (b) shell.showItemInFolder(b.file); },
   /** 软件自己的图标。只有系统通用图标时返回空，界面会改用名字的首字母 */
   async icon(id) { ready(); const t = tools.get(id); if (!t || t.missing || /\.(cmd|bat)$/i.test(t.path)) return null; try { const get = async (f) => (await app.getFileIcon(f, { size: 'large' })).toDataURL(); const a = await get(t.path); if (!P.isWin || a !== (await get(path.join(P.tmp, 'none.exe')))) return a;
-    // Unity、Unreal 的主程序太大，上面的接口只给通用图标，改问资源管理器用的缩略图接口
-    return (await nativeImage.createThumbnailFromPath(t.path, { width: 64, height: 64 })).toDataURL(); } catch { return null; } },
+    // Unity、Unreal 的图标上面的接口取不到，只给通用图标。改用系统自带的 PowerShell 从程序里取
+    if (!icons.has(t.path)) {
+      const cmd = "Add-Type -AssemblyName System.Drawing; $m = New-Object IO.MemoryStream; [Drawing.Icon]::ExtractAssociatedIcon($env:CODEDESK_ICON).ToBitmap().Save($m, [Drawing.Imaging.ImageFormat]::Png); [Convert]::ToBase64String($m.ToArray())";
+      const out = await new Promise((res) => { let s = ''; const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { env: { ...process.env, CODEDESK_ICON: path.normalize(t.path) }, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); p.stdout.on('data', (d) => { s += d; }); p.on('error', () => res('')); p.on('close', () => res(s.trim())); });
+      icons.set(t.path, /^iVBOR/.test(out) ? 'data:image/png;base64,' + out : null);
+    }
+    return icons.get(t.path); } catch { return null; } },
 };

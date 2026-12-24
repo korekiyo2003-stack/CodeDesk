@@ -111,7 +111,7 @@ handle('lsp:start', (id) => LSP.start(id, (d) => send('lsp:msg', d)));
 handle('lsp:send', (id, m) => LSP.send(id, m)); handle('lsp:stop', (id) => LSP.stop(id)); handle('lsp:available', async () => { if (!T.get()) await T.detect(); return LSP.available(); });
 const DAP = new Set(['continue', 'next', 'stepIn', 'stepOut', 'pause', 'stackTrace', 'scopes', 'variables', 'evaluate', 'threads']);
 handle('debug:vars', (frameId) => D.declared(frameId));
-handle('debug:do', (c, a) => { if (!DAP.has(c)) throw new Error('未知调试命令'); return D.request(c, a); });
+handle('debug:do', (c, a) => { if (!DAP.has(c)) throw new Error('未知调试命令'); return R.die(c) ? { success: true } : D.request(c, a); });
 handle('debug:breaks', (key, name, lines) => D.active() && D.setBreakpoints(F.fileOf(key, name), lines));
 
 // 复习卡片

@@ -28,12 +28,13 @@ const Debug = (() => {
   /** 换文件后重新画出它的断点 */
   function refresh() { if (!file) return; $('#dbgBtn').hidden = !can() || running; ed.updateOptions({ glyphMargin: canBreak() }); marks.delete(file.id); if (canBreak()) { const ls = ((S.breaks || {})[file.id] || []).filter((n) => n <= file.model.getLineCount()); marks.set(file.id, ed.createDecorationsCollection(ls.map((n) => ({ range: new monaco.Range(n, 1, n, 1), options: DECO })))); } showLine(); }
   const sync = () => { if (file && marks.has(file.id) && (S.breaks || {})[file.id]) { S.breaks[file.id] = lines(); } };
-  function showLine() { if (line) line.clear(); const f = stack[frame]; if (stopped && f && file && f.source && f.source.path.replace(/\\/g, '/').endsWith(`${file.k}/${file.name}`)) { line = ed.createDecorationsCollection([{ range: new monaco.Range(f.line, 1, f.line, 1), options: { isWholeLine: true, className: 'dbgLine', glyphMarginClassName: 'dbgArrow' } }]); ed.revealLineInCenterIfOutsideViewport(f.line); } }
+  function showLine() { if (line) line.clear(); const f = stack[frame]; if (stopped && f && file && f.source && f.source.path && f.source.path.replace(/\\/g, '/').endsWith(`${file.k}/${file.name}`)) { line = ed.createDecorationsCollection([{ range: new monaco.Range(f.line, 1, f.line, 1), options: { isWholeLine: true, className: 'dbgLine', glyphMarginClassName: 'dbgArrow' } }]); ed.revealLineInCenterIfOutsideViewport(f.line); } }
   const act = (c) => { if (!stopped) return; const t = stopped.threadId; resume(); call('debug:do', c, { threadId: t }); };
   function resume() { stopped = null; stack = []; if (line) line.clear(); draw(); }
   async function vars(ref) { const r = await call('debug:do', 'variables', { variablesReference: ref }); return r.success ? r.body.variables.filter((v) => v.name !== '[raw]') : []; }
   /** 去掉类型里标准库的内部写法，只留平时会写的部分 */
-  const short = (t = '') => t.replace(/, (alloc::alloc::Global|std::hash::random::RandomState|std::default_delete<[^<>]*(<[^<>]*>)?[^<>]*>|std::allocator<[^<>]*>)(?=\s*[,>])/g, '').replace(/\b(alloc|core|std)::(\w+::)+(?=[A-Z])/g, '').replace(/std::(__cxx11::)?basic_string<char>/g, 'std::string').replace(/ >/g, '>');
+  const RUST = { 'unsigned long long': 'usize/u64', 'unsigned long': 'usize/u64', 'long long': 'isize/i64', long: 'isize/i64', 'unsigned int': 'u32', int: 'i32', 'unsigned short': 'u16', short: 'i16', 'unsigned char': 'u8', 'signed char': 'i8', char: 'i8', double: 'f64', float: 'f32', char32_t: 'char' };
+  const short = (t = '') => (ext() === 'rs' ? t.replace(/\b(unsigned (long long|long|int|short|char)|long long|signed char|long|int|short|char32_t|char|double|float)\b/g, (x) => RUST[x]) : t).replace(/, (alloc::alloc::Global|std::hash::random::RandomState|std::default_delete<[^<>]*(<[^<>]*>)?[^<>]*>|std::allocator<[^<>]*>)(?=\s*[,>])/g, '').replace(/\b(alloc|core|std)::(\w+::)+(?=[A-Z])/g, '').replace(/std::(__cxx11::)?basic_string<char>/g, 'std::string').replace(/ >/g, '>');
   /** 暂停正在跑的程序，用来看死循环卡在哪里 */
   async function pause() { pausing = true; const r = await call('debug:do', 'threads', {}); if (r.success && r.body.threads.length) call('debug:do', 'pause', { threadId: r.body.threads[0].id }); }
   async function evaluate(expression) {
@@ -48,7 +49,15 @@ const Debug = (() => {
     if (e === 'continued') return resume();
     if (e !== 'stopped') return;
     const n = ++seqNo, st = await call('debug:do', 'stackTrace', { threadId: body.threadId, levels: 50 }); if (n !== seqNo || !on || !st.success) return;
-    const all = st.body.stackFrames, mine = all.filter(inHere);
+    let all = st.body.stackFrames, mine = all.filter(inHere);
+    // Windows 暂停时停在系统插进来的线程里，自己的代码在别的线程，要找出来
+    if (native() && pausing && !mine.length) {
+      const r = await call('debug:do', 'threads', {});
+      for (const t of r.success ? r.body.threads : []) {
+        const o = await call('debug:do', 'stackTrace', { threadId: t.id, levels: 50 }); if (n !== seqNo || !on) return;
+        if (o.success && o.body.stackFrames.some(inHere)) { all = o.body.stackFrames; mine = all.filter(inHere); body.threadId = t.id; break; }
+      }
+    }
     // 单步走进了标准库就自动走出来，只停在自己写的代码里
     const thrown = native() && all.slice(0, 4).some((f) => /rust_panic|rust_start_panic|__cxa_throw|_CxxThrow/.test(f.name));
     if (native() && body.reason !== 'exception' && !thrown && !inHere(all[0]) && skips++ < 40) return call('debug:do', mine.length ? 'stepOut' : 'continue', { threadId: body.threadId });
@@ -56,7 +65,7 @@ const Debug = (() => {
     // 异常和 panic 停在库的内部，往上找到自己写的那一行
     body.oops = asked ? '' : body.hint || (thrown ? (ext() === 'rs' ? '发生 panic，原因见左边的输出' : '抛出了异常。继续运行，可以看它在哪里被接住') : body.reason === 'exception' ? `${body.description || ''} ${body.text || ''}` : '');
     stopped = body; stack = native() && mine.length ? mine : all; frame = Math.max(0, stack.findIndex(inHere));
-    const f = stack[frame], nm = f && f.source && f.source.path.replace(/\\/g, '/').split('/').pop(); if (nm && file && nm !== file.name && files.includes(nm)) await openFile(nm);
+    const f = stack[frame], nm = f && f.source && f.source.path && f.source.path.replace(/\\/g, '/').split('/').pop(); if (nm && file && nm !== file.name && files.includes(nm)) await openFile(nm);
     last = now; now = new Map(); showLine(); if (botTab !== 'vars') tab('vars'); info(body.oops ? '出现异常，停在出错的行' : `停在第 ${f ? f.line : '?'} 行`, '#ffc857'); await draw();
   }
   async function draw() {
@@ -68,7 +77,7 @@ const Debug = (() => {
     const f = stack[frame], nat = native(), decl = nat && f ? await call('debug:vars', f.id) : [], sc = f ? await call('debug:do', 'scopes', { frameId: f.id }) : null; if (n !== seqNo) return;
     // C 和 C++ 的变量在执行到声明之前是随机内容，不能当真。循环头里声明的变量在循环中是有效的，不算
     const text = f && file && inHere(f) && f.source.path.replace(/\\/g, '/').endsWith('/' + file.name) ? file.model.getLineContent(Math.min(f.line, file.model.getLineCount())) : '';
-    const unset = new Set(nat && ext() !== 'rs' && f ? decl.filter((x) => !x.param && x.file === f.source?.path.replace(/\\/g, '/').split('/').pop() && (x.line > f.line || (x.line === f.line && !/^\s*(for|while|if|switch)\b/.test(text)))).map((x) => x.name) : []);
+    const unset = new Set(nat && ext() !== 'rs' && f ? decl.filter((x) => !x.param && x.file === f.source?.path?.replace(/\\/g, '/').split('/').pop() && (x.line > f.line || (x.line === f.line && !/^\s*(for|while|if|switch)\b/.test(text)))).map((x) => x.name) : []);
     const row = (v, d, path) => {
       const id = path + '/' + v.name, was = last.get(id); if (nat && !d && unset.has(v.name)) return h('div', { class: 'var unset' }, h('i'), h('b', {}, v.name), h('em', {}, short(v.type)), h('code', {}, '还没有赋值')); now.set(id, v.value); const kids = h('div', { class: 'kids' });
       const open = async () => { kids.replaceChildren(...(await vars(v.variablesReference)).slice(0, 300).map((x) => row(x, d + 1, id))); };
