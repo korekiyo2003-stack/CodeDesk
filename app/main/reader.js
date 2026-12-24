@@ -44,6 +44,7 @@ module.exports = function createReader(win, send) {
     if (p.selectionText.trim()) items.push(
       { label: '选中内容放进编辑器', click: () => send('reader:code', { code: p.selectionText, lang: null }) },
       { label: '摘录到笔记', click: () => send('reader:quote', { text: p.selectionText.trim(), url: wc.getURL(), title: wc.getTitle() }) },
+      { label: '做成复习卡片', click: () => send('reader:card', { text: p.selectionText.trim(), url: wc.getURL() }) },
       { label: '复制', role: 'copy' });
     if (web(p.linkURL)) items.push({ label: '复制链接地址', click: () => clipboard.writeText(p.linkURL) }, { label: '在系统浏览器中打开链接', click: () => shell.openExternal(p.linkURL) });
     items.push({ label: '后退', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: '重新加载', click: () => wc.reload() });

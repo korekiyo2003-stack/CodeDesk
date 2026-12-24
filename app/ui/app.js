@@ -59,12 +59,13 @@ addEventListener('unhandledrejection', (e) => oops(e.reason));
 function go(v) {
   view = v;
   document.querySelectorAll('#top .flat[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === v));
-  for (const n of ['map', 'study', 'env', 'lib', 'log']) $('#' + n).hidden = n !== v;
+  for (const n of ['map', 'study', 'env', 'lib', 'cards', 'log']) $('#' + n).hidden = n !== v;
   call('reader', 'visible', v === 'study' && $('#readerMsg').hidden);
   backdrop();
   if (v === 'map') { drawMap(); crumbs(); }
   if (v === 'env') { drawEnv(); crumbs('环境'); }
   if (v === 'lib') { Lib.draw(); crumbs('资料'); }
+  if (v === 'cards') { Cards.draw(); crumbs('复习'); }
   if (v === 'log') { Log.draw(); crumbs('学习记录'); }
   if (v === 'study') { crumbs(C.title, C.flat[cur].t); layout(); }
   else if (C) $('#crumbs').append(h('button', { class: 'backto', onclick: () => go('study') }, `回到 ${C.flat[cur].t}`));
@@ -241,6 +242,7 @@ desk.on('reader:quote', async (q) => {
   if (!C) return; const n = $('#note'), page = /^doc:\/\/book/.test(q.url) ? `，第 ${Lib.pageOf(q.url)} 页` : '', from = /^https?:/.test(q.url) ? `[${q.title}](${q.url})` : C.title + page;
   n.value = `${n.value.trimEnd()}${n.value.trim() ? '\n\n' : ''}${q.text.split('\n').map((l) => '> ' + l).join('\n')}\n（${from}）\n`; noteDirty = true; await flushNote(); tab('note'); n.scrollTop = n.scrollHeight; toast('已摘录到这一章的笔记');
 });
+desk.on('reader:card', (q) => Cards.fromReader(q));
 desk.on('reader:status', (s) => {
   status = s; if (!C) return;
   $('#rail').classList.toggle('move', s.loading); drawTitle(s);
@@ -306,6 +308,7 @@ function initEditor() {
     ed = monaco.editor.create($('#editor'), { theme: 'cab', model: null, automaticLayout: true, fontFamily: 'Cascadia Code, Consolas, DejaVu Sans Mono, monospace', fontSize: 15, fontLigatures: false, minimap: { enabled: false }, scrollBeyondLastLine: false, smoothScrolling: true, padding: { top: 10 }, tabSize: 4, bracketPairColorization: { enabled: true }, unicodeHighlight: { ambiguousCharacters: false }, glyphMargin: true, fixedOverflowWidgets: true, quickSuggestions: { other: true, comments: false, strings: false }, parameterHints: { enabled: true }, inlayHints: { fontSize: 12, padding: true } });
     ed.addAction({ id: 'run', label: '运行', keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter], run: () => run() });
     ed.addAction({ id: 'f5', label: '运行，或调试时继续', keybindings: [monaco.KeyCode.F5], run: () => (Debug.paused() ? Debug.act('continue') : run()) });
+    ed.addAction({ id: 'card', label: '做成复习卡片', contextMenuGroupId: '9_cutcopypaste', contextMenuOrder: 9, run: () => Cards.fromEditor() });
     Lsp.providers(); Debug.attach();
     ed.addAction({ id: 'save', label: '保存', keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS], run: async () => { await flushFile(); toast('已保存'); } });
     res();
@@ -530,7 +533,7 @@ desk.on('install:event', ({ d }) => log && log.write(d));
   $('#runBtn kbd').textContent = mac ? '⌘ ↵' : 'Ctrl ↵';
   for (const [id, k] of [['tBack', '←'], ['tFwd', '→']]) $('#' + id).title = $('#' + id).title.replace('Alt', mac ? '⌥' : 'Alt');
   initEditor().then(backdrop); [term, fit] = mkTerm($('#paneTerm'), (d) => running && call('run:write', d));
-  tab('term'); go('map'); Figs.draw(); Debug.draw(); detect(); Lib.load();
+  tab('term'); go('map'); Figs.draw(); Debug.draw(); detect(); Lib.load(); Cards.load();
   addEventListener('beforeunload', () => { flushFile(); flushNote(); });
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(), inCode = e.target.closest && e.target.closest('#editor,.xterm');

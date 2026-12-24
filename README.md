@@ -16,7 +16,8 @@
 - **真实编译运行**：C 用 GCC 或 Clang，C++23，Rust 2024，Python 3.10 以上，PyTorch 支持 CUDA 与 Apple GPU。不是网页模拟器。
 - **图像页**：matplotlib 的图、训练曲线，以及程序写出的 PNG、PPM 等图片直接显示在旁边，和输出并排。
 - **智能提示**：Python 用 Pyright，C 和 C++ 用 clangd，Rust 用 rust-analyzer。有补全、悬停说明、参数提示、格式化，写错了当场标出来。
-- **Python 单步调试**：点行号设断点，逐行执行，变量刚变化的标黄，可以随时求值。
+- **单步调试**：Python、C、C++、Rust 都可以点行号设断点，逐行执行，看变量和调用栈，随时求值。段错误和 panic 会停在出错的那一行，死循环可以暂停看卡在哪里。
+- **复习卡片**：读到的重点做成卡片，代码可以挖空，由 FSRS 算法安排下次复习的时间，也能导出到 Anki。
 - **资料页**：指定一个文件夹，里面的 PDF 教材和论文自动列出封面。PDF 按自带目录变成章节，记住读到第几页，和网站教程一样左读右写。
 - **Blender**：导入 `bpy` 的脚本直接交给已安装的 Blender 运行并出预览图，场景可以一键在 Blender 里打开。
 - **阅读器**：页内查找，原色、护眼、夜间三种底色，选中文字可以摘录到笔记。
@@ -36,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/korekiyo2003-stack/CodeDesk/main/install/get.sh | bash
 ```
 
-程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。不需要管理员密码，请预留 2.5 GB 空间，装 PyTorch 再加 1.5 GB。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
+程序在 `~/Applications/CodeDesk.app`，代码和进度在 `~/CodeDesk`。不需要管理员密码，请预留 2.7 GB 空间，装 PyTorch 再加 1.5 GB。C、C++ 和 Rust 需要苹果的命令行开发者工具，没有时脚本会请系统弹出安装窗口。Intel Mac 没有新版 PyTorch，其余功能相同。
 
 **Windows**（64 位，Windows 10 以上，在 PowerShell 里执行）
 
@@ -56,7 +57,7 @@ git clone https://github.com/korekiyo2003-stack/CodeDesk.git
 cd CodeDesk/app && npm install && npm start
 ```
 
-代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。C、C++ 和 Rust 的智能提示需要自己装 `clangd` 和 `rust-analyzer`。
+代码和进度在 `~/CodeDesk`，Rust 使用系统里已装的版本。C、C++ 和 Rust 的智能提示需要自己装 `clangd` 和 `rust-analyzer`。要单步调试这三种语言，把 [CodeLLDB](https://github.com/vadimcn/codelldb/releases/tag/v1.12.3) 的 vsix 解压，将里面的 `extension` 文件夹放到 `~/CodeDesk/toolchains/codelldb`。
 
 PyTorch 体积大，不随安装脚本下载。打开软件后在“环境”页点“安装 PyTorch”，会按显卡选择版本。
 

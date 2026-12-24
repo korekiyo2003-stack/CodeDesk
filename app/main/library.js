@@ -5,7 +5,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { app, shell } = require('electron');
+const { app, nativeImage, shell } = require('electron');
 const P = require('./paths');
 const FILE = path.join(P.data, 'library.json');
 const LANGS = new Set(['python', 'pytorch', 'c', 'cpp', 'rust']);
@@ -111,5 +111,7 @@ module.exports = {
   async openFile(id) { ready(); const b = items.get(id); if (!b) throw new Error('没有这份资料'); const e = await shell.openPath(b.file); if (e) throw new Error(e); },
   reveal(id) { ready(); const b = items.get(id); if (b) shell.showItemInFolder(b.file); },
   /** 软件自己的图标。只有系统通用图标时返回空，界面会改用名字的首字母 */
-  async icon(id) { ready(); const t = tools.get(id); if (!t || t.missing || /\.(cmd|bat)$/i.test(t.path)) return null; try { const get = async (f) => (await app.getFileIcon(f, { size: 'large' })).toDataURL(); const a = await get(t.path); return P.isWin && a === (await get(path.join(P.tmp, 'none.exe'))) ? null : a; } catch { return null; } },
+  async icon(id) { ready(); const t = tools.get(id); if (!t || t.missing || /\.(cmd|bat)$/i.test(t.path)) return null; try { const get = async (f) => (await app.getFileIcon(f, { size: 'large' })).toDataURL(); const a = await get(t.path); if (!P.isWin || a !== (await get(path.join(P.tmp, 'none.exe')))) return a;
+    // Unity、Unreal 的主程序太大，上面的接口只给通用图标，改问资源管理器用的缩略图接口
+    return (await nativeImage.createThumbnailFromPath(t.path, { width: 64, height: 64 })).toDataURL(); } catch { return null; } },
 };

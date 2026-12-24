@@ -43,7 +43,7 @@ function create() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   reader = createReader(win, send);
-  win.on('close', () => { const st = store.get(); const b = win.getNormalBounds(); st.settings = { ...st.settings, window: { width: b.width, height: b.height, max: win.isMaximized() } }; store.save(st); store.flush(); });
+  win.on('close', () => { const st = store.get(); const b = win.getNormalBounds(); st.settings = { ...st.settings, window: { width: b.width, height: b.height, max: win.isMaximized() } }; store.save(st); store.flush(); store.cards.flush(); });
   win.on('closed', () => { win = null; });
   win.loadURL('app://ui/index.html');
 }
@@ -114,6 +114,18 @@ handle('debug:vars', (frameId) => D.declared(frameId));
 handle('debug:do', (c, a) => { if (!DAP.has(c)) throw new Error('未知调试命令'); return D.request(c, a); });
 handle('debug:breaks', (key, name, lines) => D.active() && D.setBreakpoints(F.fileOf(key, name), lines));
 
+// 复习卡片
+handle('cards:load', () => store.cards.load());
+handle('cards:save', (l) => { if (!Array.isArray(l)) throw new Error('卡片数据不对'); store.cards.save(l); });
+handle('cards:export', async () => {
+  const r = await dialog.showSaveDialog(win, { title: '导出到 Anki', defaultPath: path.join(P.home, 'CodeDesk 复习卡片.txt'), filters: [{ name: '文本', extensions: ['txt'] }] }); if (r.canceled) return null;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = (s, shown) => s.split(/```[\w+#]*[ \t]*\n([\s\S]*?)\n?```/).map((x, i) => { const t = esc(x).replace(/\{\{([\s\S]+?)\}\}/g, (_m, a) => (shown ? `<b>${a}</b>` : '[……]')); return i % 2 ? `<pre style="text-align:left">${t}</pre>` : t.trim().replace(/\n/g, '<br>'); }).join('');
+  const cell = (s) => `"${s.replace(/"/g, '""')}"`;
+  const rows = store.cards.get().map((x) => [html(x.front, false), (/\{\{/.test(x.front) ? html(x.front, true) + '<hr>' : '') + html(x.back, true), x.src ? esc(`${x.src.t}，${x.src.x}`) : ''].map(cell).join('\t'));
+  fs.writeFileSync(r.filePath, ['#separator:tab', '#html:true', '#columns:正面\t背面\t来源', ...rows].join('\n') + '\n'); return path.basename(r.filePath);
+});
+
 // 笔记汇总与检索
 handle('notes:all', () => F.notes());
 handle('update:check', () => update.check());
@@ -142,4 +154,4 @@ app.whenReady().then(async () => {
   session.fromPartition('persist:reader').protocol.handle('doc', docs.handler);
   store.load(); R.clearBuild(); R.preparePy(); create();
 });
-app.on('window-all-closed', () => { R.stop(); R.closeShell(); LSP.stopAll(); D.close(); store.flush(); app.quit(); });
+app.on('window-all-closed', () => { R.stop(); R.closeShell(); LSP.stopAll(); D.close(); store.flush(); store.cards.flush(); app.quit(); });

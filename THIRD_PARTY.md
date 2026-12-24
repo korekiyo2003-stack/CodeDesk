@@ -13,6 +13,8 @@
 | [clangd](https://github.com/clangd/clangd)（仅 Windows 下载，Mac 用苹果自带的） | 22.1.6 | Apache-2.0 WITH LLVM-exception |
 | [rust-analyzer](https://github.com/rust-lang/rust-analyzer) | 2026-12-21 | MIT 或 Apache-2.0 |
 | [debugpy](https://github.com/microsoft/debugpy) | 1.8.23 | MIT |
+| [CodeLLDB](https://github.com/vadimcn/codelldb)，含 LLDB 22.1.8 | 1.12.3 | MIT，LLDB 为 Apache-2.0 WITH LLVM-exception |
+| [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | 6.0.1 | MIT |
 | [fake-bpy-module](https://github.com/nutti/fake-bpy-module) | 20261222 | MIT |
 | [w64devkit](https://github.com/skeeto/w64devkit)（仅 Windows，含 GCC） | 2.12.1 | 打包脚本为公有领域，GCC 等组件为 GPL 等各自许可 |
 | [Rust](https://www.rust-lang.org) | 1.100.1 | MIT 或 Apache-2.0 |

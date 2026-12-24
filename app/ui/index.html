@@ -14,6 +14,7 @@
   <div class="grow"></div>
   <button class="flat" id="jumpBtn">快速跳转 <kbd></kbd></button>
   <button class="flat" data-go="lib">资料</button>
+  <button class="flat" data-go="cards" id="cardsBtn">复习<b></b></button>
   <button class="flat" data-go="log">记录</button>
   <button class="flat" data-go="env" id="envBtn">环境</button>
   <label class="skew" title="切换明暗"><input type="checkbox" id="themeTgl"><span data-on="夜" data-off="昼"></span></label>
@@ -85,12 +86,14 @@
 </main>
 
 <main id="lib" class="page" hidden></main>
+<main id="cards" class="page" hidden></main>
 <main id="log" class="page" hidden></main>
 <main id="env" class="page" hidden></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="vendor/xterm/xterm.js"></script>
 <script src="vendor/xterm/addon-fit.js"></script>
+<script src="vendor/fsrs/index.umd.js"></script>
 <script src="vendor/monaco/vs/loader.js"></script>
 <script src="scene.js"></script>
 <script src="starters.js"></script>
@@ -98,6 +101,7 @@
 <script src="lsp.js"></script>
 <script src="debug.js"></script>
 <script src="library.js"></script>
+<script src="cards.js"></script>
 <script src="app.js"></script>
 <script src="palette.js"></script>
 </body>
