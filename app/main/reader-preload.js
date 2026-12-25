@@ -63,7 +63,8 @@ function scan() {
   const pres = [...document.querySelectorAll('pre')].filter(isCode);
   pres.forEach(decorate);
   blocks = pres;
-  const main = document.querySelector('main article, article, main, [role=main], .markdown-body, #content, .content') || document.body;
+  // 有的站点导航栏也叫 content，所以取第一个真的含有标题的正文容器
+  const main = [...document.querySelectorAll('main article, article, main, [role=main], .markdown-body, #content, .content')].find((e) => e.querySelector('h1,h2,h3,h4')) || document.body;
   heads = [...main.querySelectorAll('h1,h2,h3,h4')].filter((h) => h.offsetParent !== null && h.textContent.trim());
   const text = (h) => { const c = h.cloneNode(true); c.querySelectorAll('.headerlink,.anchor,button,svg').forEach((n) => n.remove()); return c.textContent.replace(/[¶#]\s*$/, '').trim().replace(/\s+/g, ' ').slice(0, 90); };
   const data = { url: location.href, heads: heads.slice(0, 200).map((h, i) => ({ i, l: +h.tagName[1], t: text(h) })), blocks: blocks.slice(0, 200).map((p, i) => { const c = codeOf(p); return { i, lang: langOf(p), n: c.trimEnd().split('\n').length, code: c.slice(0, 60000) }; }) };

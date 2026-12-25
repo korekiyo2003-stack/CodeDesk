@@ -18,11 +18,14 @@ src, out = sys.argv[sys.argv.index("--") + 1:][:2]
 
 
 def enable_vrm():
-    """脚本在出厂设置下运行，插件默认都是关的。用到 VRM 时，把已经装好的插件临时打开。"""
+    """脚本在出厂设置下运行，插件默认都是关的。用到 VRM 时，把已经装好的插件临时打开。
+
+    default_set 让插件登记自己的偏好设置，VRM 插件缺了它会报错。这里不保存偏好，不影响用户的 Blender。
+    """
     import addon_utils
 
     names = [m.__name__ for m in addon_utils.modules() if re.search(r"(^|[._])vrm([._]|$)", m.__name__, re.I)]
-    if not any(addon_utils.enable(n) for n in names):
+    if not any(addon_utils.enable(n, default_set=True) for n in names):
         print("提示：没有找到能用的 VRM 插件。需要它的脚本会报错，请先在 Blender 的“获取扩展”里安装。", flush=True)
 
 
