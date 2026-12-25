@@ -15,8 +15,8 @@ function h(tag, a = {}, ...kids) {
   return e;
 }
 const call = (n, ...a) => window.desk.call(n, ...a);
-const LANGS = ['python', 'pytorch', 'c', 'cpp', 'rust'];
-const NAME = { python: 'Python', pytorch: 'PyTorch', c: 'C', cpp: 'C++', rust: 'Rust' };
+const LANGS = ['python', 'pytorch', 'c', 'cpp', 'rust', 'blender'];
+const NAME = { python: 'Python', pytorch: 'PyTorch', c: 'C', cpp: 'C++', rust: 'Rust', blender: 'Blender' };
 const EXT = { py: 'python', c: 'c', h: 'c', cpp: 'cpp', hpp: 'cpp', rs: 'rust' };
 const K = (l) => `var(--${l})`;
 let S, BASE, courses = [], view = 'map', filter = 'all', env = null, open = null;
@@ -95,7 +95,7 @@ function drawMap() {
 /* ---------- 背景板 ---------- */
 let heroScene, sideScene;
 const bg = () => (S.settings.bg ||= { scene: 'city', tod: 'auto', side: false });
-const lineColor = () => { const c = C && view === 'study' ? C : courses.find((x) => x.id === S.last) || courses[0]; return { python: '#1f66b3', pytorch: '#d9480f', c: '#00808a', cpp: '#7b3fa0', rust: '#b07400' }[c.lang]; };
+const lineColor = () => { const c = C && view === 'study' ? C : courses.find((x) => x.id === S.last) || courses[0]; return { python: '#1f66b3', pytorch: '#d9480f', c: '#00808a', cpp: '#7b3fa0', rust: '#b07400', blender: '#c2447a' }[c.lang]; };
 const sceneOpt = (deck) => () => ({ scene: bg().scene === 'custom' ? 'city' : bg().scene, tod: bg().tod, color: lineColor(), deck });
 /** 按当前页面启停动画：离开首页或窗口在后台时不绘制 */
 function backdrop() {
@@ -140,7 +140,7 @@ function drawLines() {
       h('p', { class: 'meta' }, `许可：${c.license}`, h('br'), c.site),
       c.custom ? h('button', { class: 'flat', onclick: () => removeSite(c) }, '移除这个网站') : null),
       h('div', { class: 'chs' }, c.sections.map((s, si) => h('details', { open: c.sections.length < 4 || c.flat[ci].si === si }, h('summary', {}, s.t),
-        s.c.map((x) => h('button', { class: isDone(c, x) ? 'ok' : '', onclick: () => start(c, c.flat.findIndex((y) => y.u === x.u)) }, x.t)))))));
+        s.c.map((x) => h('button', { class: isDone(c, x) ? 'ok' : '', onclick: () => start(c, c.flat.findIndex((y) => y.u === x.u)) }, x.t, x.ex ? h('em', { class: 'ex' }, '练习') : null)))))));
     return box;
   }));
 }
@@ -215,7 +215,7 @@ function drawDrawer() {
   const box = $('#drawerBody'); const y = box.scrollTop;
   if (drawerTab === 'toc') {
     const seen = new Set();
-    box.replaceChildren(h('div', { class: 'toc' }, C.sections.flatMap((s) => [h('h4', {}, s.t), ...s.c.map((x) => { const i = C.flat.findIndex((q) => q.u === x.u); const on = i === cur && !seen.has(i); seen.add(i); return h('button', { class: `d${Math.min(2, x.d || 0)}${isDone(C, x) ? ' ok' : ''}${on ? ' on' : ''}${i === readAt() ? ' at' : ''}`, onclick: () => jump(i) }, h('i'), x.t); })])),
+    box.replaceChildren(h('div', { class: 'toc' }, C.sections.flatMap((s) => [h('h4', {}, s.t), ...s.c.map((x) => { const i = C.flat.findIndex((q) => q.u === x.u); const on = i === cur && !seen.has(i); seen.add(i); return h('button', { class: `d${Math.min(2, x.d || 0)}${isDone(C, x) ? ' ok' : ''}${on ? ' on' : ''}${i === readAt() ? ' at' : ''}`, onclick: () => jump(i) }, h('i'), x.t, x.ex ? h('em', { class: 'ex' }, '练习') : null); })])),
       C.custom ? h('div', { style: 'padding:14px 8px' }, h('button', { class: 'flat', onclick: addPage }, '把当前页加入目录')) : '');
     box.scrollTop = y; const on = $('.toc .at') || $('.toc .on'); if (on) on.scrollIntoView({ block: 'nearest' });
   } else if (drawerTab === 'outline') box.replaceChildren(outline.heads.length ? h('div', { class: 'ol' }, outline.heads.map((x) => { const b = h('button', { onclick: () => call('reader', 'goto', x.i) }, x.t); b.style.paddingLeft = 8 + (x.l - 1) * 13 + 'px'; return b; })) : h('p', { class: 'meta', style: 'padding:8px' }, '这一页没有标题。'));
@@ -317,6 +317,13 @@ function initEditor() {
 let saveT;
 /** 把未保存的改动写盘。dirty 里记住目标文件夹，切换章节时不会写错地方 */
 async function flushFile() { clearTimeout(saveT); if (noteDirty) await flushNote(); if (!dirty) return; const d = dirty; dirty = null; await call('files:write', d.k, d.name, d.model.getValue()); Debug.sync(); Lsp.saved(d.model); }
+/** 这一章配的练习。取到之后作为 scene.py 的初始内容，用户改过的文件不受影响 */
+let practice = {};
+async function loadPractice() {
+  const ex = C.flat[cur].ex, k = key(); if (practice.k === k) return;
+  const code = ex ? await fetch(`practice/${C.lang}/${ex}.py`).then((r) => (r.ok ? r.text() : null)).catch(() => null) : null;
+  if (key() === k) practice = { k, code };
+}
 async function openFolder() {
   await monacoReady; const n = ++loadSeq, k = key();
   const names = await call('files:list', k); if (n !== loadSeq) return;
@@ -324,7 +331,8 @@ async function openFolder() {
   drawProblems([]); drawTests();
   const want = S.lastFile[k];
   if (want && files.includes(want)) return openFile(want);
-  const lang = C.lang; const st = STARTERS[lang];
+  const st = STARTERS[C.lang]; await loadPractice();
+  if (n !== loadSeq) return;
   await openFile(files.includes(st.file) ? st.file : files[0] || st.file);
 }
 async function openFile(name) {
@@ -332,18 +340,20 @@ async function openFile(name) {
   let m = models.get(id);
   if (!m) {
     let text = await call('files:read', k, name); if (n !== loadSeq) return;
-    if (text == null) { const s = Object.values(STARTERS).find((x) => x.file === name); text = s ? s.code : ''; }
+    if (text == null) { const s = Object.values(STARTERS).find((x) => x.file === name); text = name === 'scene.py' && practice.k === k && practice.code ? practice.code : s ? s.code : ''; }
     const lang = EXT[name.split('.').pop()] || 'plaintext';
     m = models.get(id) || monaco.editor.createModel(text, lang, monaco.Uri.parse(Lsp.uriFor(k, name)));
     if (!models.has(id)) { models.set(id, m); m.onDidChangeContent(() => { dirty = { k, name, model: m }; Lsp.changed(m); monaco.editor.setModelMarkers(m, 'run', []); if (runProblems.length) drawProblems([]); clearTimeout(saveT); saveT = setTimeout(flushFile, 500); if (!files.includes(name)) { files.push(name); drawFiles(); } }); }
   }
   if (file && ed.getModel()) views.set(file.id, ed.saveViewState());
-  file = { id, k, name, model: m }; ed.setModel(m); if (views.has(id)) ed.restoreViewState(views.get(id));
+  // Blender 练习的说明写在行尾，换行后才看得全
+  file = { id, k, name, model: m }; ed.setModel(m); ed.updateOptions({ wordWrap: usesBpy(m.getValue()) ? 'on' : 'off' }); if (views.has(id)) ed.restoreViewState(views.get(id));
   S.lastFile[k] = name; save(); drawFiles(); drawTests(); drawProblems([]); Debug.refresh();
   // 语言服务按磁盘上的文件分析，新文件先存下来
   Lsp.open(file);
 }
-const langNow = () => { if (!file) return 'python'; const l = EXT[file.name.split('.').pop()]; return l === 'python' && usesTorch() ? 'pytorch' : l; };
+const langNow = () => { if (!file) return 'python'; const l = EXT[file.name.split('.').pop()]; return l !== 'python' ? l : usesBpy(file.model.getValue()) ? 'blender' : usesTorch() ? 'pytorch' : l; };
+const usesBpy = (t) => /^\s*(import|from)\s+bpy\b/m.test(t);
 const usesTorch = () => file.name === 'torch_main.py' || /^\s*(import|from)\s+(torch|torchvision|d2l)\b/m.test(file.model.getValue());
 const wantsTorchEnv = () => usesTorch() || (env && env.selected.torch && /^\s*(import|from)\s+(numpy|matplotlib|pandas)\b/m.test(file.model.getValue()));
 function drawFiles() {
@@ -373,14 +383,17 @@ async function trashFile(f) {
 /** 收到教程里的代码。不会覆盖你写过的内容：起始文件没动过就替换，否则新建 snippetN */
 async function receive({ code, lang }) {
   if (!C) return; await flushFile();
-  const l0 = lang || (langNow() === 'pytorch' ? 'python' : langNow()); const text = wrapSnippet(code, l0);
+  const l0 = lang || (['pytorch', 'blender'].includes(langNow()) ? 'python' : langNow()); let text = wrapSnippet(code, l0);
   const torch = l0 === 'python' && /^\s*(import|from)\s+(torch|d2l)/m.test(text);
-  const st = STARTERS[torch ? 'pytorch' : l0]; let name = st.file;
-  if (files.includes(name)) { const old = await call('files:read', key(), name); if (old.trim() && old !== st.code) name = freeName('snippet', st.ext); }
+  // Blender 教程里的 Python 片段常常省略 import bpy，补上才会交给 Blender 运行
+  const blend = l0 === 'python' && (usesBpy(text) || /\b(bpy|bmesh|mathutils)\./.test(text));
+  if (blend && !usesBpy(text)) text = 'import bpy\n' + text;
+  const st = STARTERS[torch ? 'pytorch' : blend ? 'blender' : l0]; let name = st.file;
+  if (files.includes(name)) { const old = await call('files:read', key(), name); if (old.trim() && old !== st.code && old !== practice.code) name = freeName('snippet', st.ext); }
   await openFile(name);
   ed.pushUndoStop(); ed.executeEdits('tutorial', [{ range: file.model.getFullModelRange(), text }]); ed.pushUndoStop();
   await flushFile(); if (!files.includes(name)) files.push(name); drawFiles(); ed.setScrollTop(0); ed.focus();
-  toast(text === code ? `已放进 ${name}` : `已放进 ${name}，并补上 main 外壳`);
+  toast(text === code ? `已放进 ${name}` : blend ? `已放进 ${name}，并补上 import bpy` : `已放进 ${name}，并补上 main 外壳`);
 }
 desk.on('reader:code', receive);
 let noteDirty = false, noteT;

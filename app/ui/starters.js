@@ -60,6 +60,22 @@ int main() {
     std::cout << "main 结束\\n";
 }
 ` },
+  blender: { file: 'scene.py', label: 'Blender', ext: 'py', code: `import bpy
+
+# 运行后会在后台打开 Blender，渲染一张预览图。没有放相机和灯光时会自动补上
+bpy.data.objects.remove(bpy.data.objects["Cube"])   # 新场景自带一个方块，先删掉
+bpy.ops.mesh.primitive_monkey_add(size=2)
+monkey = bpy.context.object
+monkey.modifiers.new("细分", "SUBSURF").render_levels = 2
+monkey.data.shade_smooth()
+
+m = bpy.data.materials.new("颜色")
+bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+bsdf.inputs["Base Color"].default_value = (0.8, 0.2, 0.1, 1)   # 红、绿、蓝、不透明度
+bsdf.inputs["Roughness"].default_value = 0.3                    # 越小越光滑
+monkey.data.materials.append(m)
+print("顶点数", len(monkey.data.vertices))
+` },
   rust: { file: 'main.rs', label: 'Rust', ext: 'rs', code: `// 所有权：每个值只有一个主人。把 s 按值传出去之后，main 就不能再用它
 fn length(s: &str) -> usize { s.chars().count() } // 借用：只看不拿走
 fn consume(s: String) { println!("拿走并销毁: {s}"); }

@@ -8,7 +8,7 @@ const { spawn } = require('child_process');
 const { app, shell } = require('electron');
 const P = require('./paths');
 const FILE = path.join(P.data, 'library.json');
-const LANGS = new Set(['python', 'pytorch', 'c', 'cpp', 'rust']);
+const LANGS = new Set(['python', 'pytorch', 'c', 'cpp', 'rust', 'blender']);
 let conf = null, items = new Map(), tools = new Map();
 const icons = new Map(); // 从程序里取出的图标，路径 → data 网址
 

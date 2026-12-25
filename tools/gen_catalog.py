@@ -116,5 +116,8 @@ add('dl-beatai','T1','pytorch','AI 入门圣经（BeatAI）','RethinkFun 等','�
 add('dl-d2l','T2','pytorch','动手学深度学习','阿斯顿·张、李沐 等','Apache-2.0 / CC BY-SA','入门到进阶','https://zh.d2l.ai/','第二版，30 章。每个模型先讲公式，再从零实现，最后给出框架的简洁写法。代码块有多个框架标签，选 PyTorch 即可。',['张量、自动微分、线性回归','CNN、RNN、注意力与 Transformer','扩散模型与强化学习','深度学习要用到的数学'],'Python 基础与矩阵乘法。',d2l())
 add('dl-official','T3','pytorch','PyTorch 官方教程（英文）','PyTorch','BSD-3-Clause','入门','https://docs.pytorch.org/tutorials/','官方的基础系列，用 FashionMNIST 走完一次完整训练流程，写法跟随当前版本。',['张量与 autograd','数据加载','定义、训练、保存模型'],'Python 基础。',[{'t':'Learn the Basics','c':ptb}])
 add('dl-ztm','T4','pytorch','Learn PyTorch（英文）','Daniel Bourke','MIT','入门到进阶','https://www.learnpytorch.io/','以写代码为主的长篇教程，每章末有练习。讲张量形状与设备错误讲得很细，适合动手型学习。',['张量形状与常见报错','完整训练循环','自定义数据集与迁移学习','论文复现与部署'],'Python 基础。',[{'t':'全书','c':ztm}])
+sys.path.insert(0,str(Path(__file__).parent)) # -I 不会加上脚本所在的文件夹
+from blender_catalog import COURSES
+C+=COURSES
 json.dump(C,open(OUT,'w'),ensure_ascii=False,separators=(',',':'))
 for c in C: print(c['id'],len(c['sections']),sum(len(s['c']) for s in c['sections']),c['sections'][-1]['c'][-1], [x for s in c['sections'] for x in s['c'] if not x['t'] or 'None' in x['t']][:3])

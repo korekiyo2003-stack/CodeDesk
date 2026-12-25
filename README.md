@@ -1,6 +1,6 @@
 # CodeDesk
 
-左边读开源教程的原站，右边写代码并真正运行。Python、C、C++、Rust、PyTorch，一个窗口学完。
+左边读开源教程的原站，右边写代码并真正运行。Python、C、C++、Rust、PyTorch，一个窗口学完。也有 Blender 教程和能直接渲染的练习。
 
 ![首页](docs/home.jpg)
 
@@ -19,7 +19,7 @@
 - **单步调试**：Python、C、C++、Rust 都可以点行号设断点，逐行执行，看变量和调用栈，随时求值。段错误和 panic 会停在出错的那一行，死循环可以暂停看卡在哪里。
 - **复习卡片**：读到的重点做成卡片，代码可以挖空，由 FSRS 算法安排下次复习的时间，也能导出到 Anki。
 - **资料页**：指定一个文件夹，里面的 PDF 教材和论文自动列出封面。PDF 按自带目录变成章节，记住读到第几页，和网站教程一样左读右写。
-- **Blender**：导入 `bpy` 的脚本直接交给已安装的 Blender 运行并出预览图，场景可以一键在 Blender 里打开。
+- **Blender**：五条教程线路，配 17 个能直接运行的练习，从修改器、几何节点到合成数据、高斯泼溅和显著性视线。导入 `bpy` 的脚本直接交给已安装的 Blender 运行并出预览图，场景可以一键在 Blender 里打开。
 - **阅读器**：页内查找，原色、护眼、夜间三种底色，选中文字可以摘录到笔记。
 - **快速跳转与学习记录**：`Ctrl+P` 搜章节、文件、资料和操作。记录页有每天的学习时间和全部笔记。
 - **从教程到编辑器**：网页代码块上有“放进编辑器”，没有 `main` 的片段会自动补全外壳。
@@ -78,6 +78,11 @@ PyTorch 体积大，不随安装脚本下载。打开软件后在“环境”页
 | [动手学深度学习](https://zh.d2l.ai/) | 阿斯顿·张、李沐 等 | 280 | Apache-2.0 / CC BY-SA |
 | [PyTorch 官方教程（英文）](https://docs.pytorch.org/tutorials/) | PyTorch | 9 | BSD-3-Clause |
 | [Learn PyTorch（英文）](https://www.learnpytorch.io/) | Daniel Bourke | 13 | MIT |
+| [Blender 手册（中文，按学习顺序排）](https://docs.blender.org/manual/zh-hans/5.2/) | Blender 文档团队 | 43 | CC BY-SA 4.0 |
+| [Blender Python 入门（英文）](https://docs.blender.org/api/5.2/info_quickstart.html) | Blender 开发团队 | 17 | 见原站 |
+| [VRM 角色制作（英文）](https://vrm-addon-for-blender.info/en-us/) | VRM Add-on for Blender | 7 | MIT |
+| [用 Blender 做训练数据（英文）](https://dlr-rm.github.io/BlenderProc/examples/basics/basic/README.html) | Hugging Face 社区、德国宇航中心（DLR） | 20 | 课程见原站，BlenderProc 为 GPL-3.0 |
+| [Blender 前沿（英文）](https://developer.blender.org/docs/release_notes/5.2/geometry_nodes/) | 各项目原作者 | 18 | 见各项目 |
 
 教程内容都在作者的原站上，本仓库只保存目录和网址，不保存正文。
 

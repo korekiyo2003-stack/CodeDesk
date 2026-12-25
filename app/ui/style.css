@@ -1,8 +1,8 @@
 /* 视觉语言来自铁路导视：白色站牌、线路色带、圆形线路编号。标题字体 Bahnschrift 即 DIN 1451，Windows 自带。 */
 :root{--ground:#e6ebed;--sign:#fff;--ink:#14212b;--dim:#5b6b76;--rule:#c9d2d6;--cab:#14212b;--cab2:#1c2d39;--cab3:#2a3f4d;--cabink:#d7e1e6;--cabdim:#8fa2ae;--go:#0b6e4f;--stop:#c62f2f;--focus:#ffc400;
---python:#1f66b3;--pytorch:#d9480f;--c:#00808a;--cpp:#7b3fa0;--rust:#8a5a00;
+--python:#1f66b3;--pytorch:#d9480f;--c:#00808a;--cpp:#7b3fa0;--rust:#8a5a00;--blender:#b03468;
 --sig:Bahnschrift,"DIN Alternate","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;--txt:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;--mono:"Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;color-scheme:light}
-[data-theme=dark]{--ground:#0f181f;--sign:#1a2831;--ink:#e6eef2;--dim:#93a5b0;--rule:#30434f;--python:#5b9ee6;--pytorch:#f2794a;--c:#35b3bd;--cpp:#b585d6;--rust:#d19a35;--go:#17936b;color-scheme:dark}
+[data-theme=dark]{--ground:#0f181f;--sign:#1a2831;--ink:#e6eef2;--dim:#93a5b0;--rule:#30434f;--python:#5b9ee6;--pytorch:#f2794a;--c:#35b3bd;--cpp:#b585d6;--rust:#d19a35;--blender:#ec7fa9;--go:#17936b;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{display:grid;grid-template-rows:44px minmax(0,1fr);background:var(--ground);color:var(--ink);font:14px/1.6 var(--txt);overflow:hidden}
@@ -111,6 +111,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .toc .ok i{background:var(--k)}
 .toc button:hover,.toc button.on{background:color-mix(in srgb,var(--k) 15%,transparent)}.toc button.on{font-weight:600}
 .toc .d1{padding-left:42px}.toc .d2{padding-left:54px}
+.chs .ex,.toc .ex{margin-left:6px;padding:0 5px;border-radius:2px;background:var(--k);color:var(--sign);font:600 11px/16px var(--sig);display:inline-block;vertical-align:1px}
 .ol button{display:block;width:100%;text-align:left;padding:4px 8px;border-radius:3px;font-size:13px}.ol button:hover{background:var(--ground)}
 .blk{border:1px solid var(--rule);border-radius:3px;margin:0 4px 9px;overflow:hidden}
 .blk pre{margin:0;padding:7px 9px;font:11.5px/1.45 var(--mono);max-height:92px;overflow:hidden;background:var(--cab);color:var(--cabink)}
@@ -139,7 +140,7 @@ body.drag{user-select:none}body.drag *{cursor:inherit}
 #codeTool{overflow:hidden;height:46px;gap:10px}
 #codeTool .pills{--sign:#14212b}
 #codeTool .pills label{--b:var(--k)}#codeTool .pills input:checked+span{color:#0d161c}
-#right{--python:#5b9ee6;--pytorch:#f2794a;--c:#35b3bd;--cpp:#b585d6;--rust:#d19a35;--k:var(--python)}
+#right{--python:#5b9ee6;--pytorch:#f2794a;--c:#35b3bd;--cpp:#b585d6;--rust:#d19a35;--blender:#ec7fa9;--k:var(--python)}
 #runBtn{display:flex;align-items:center;gap:9px;height:32px;padding:0 13px;background:#17936b;color:#fff;font:600 15px/1 var(--sig);border-radius:3px;flex:none;transition:background .15s}
 #runBtn:hover{background:#1fae80}#runBtn i{width:0;height:0;border:7px solid transparent;border-left:11px solid #fff;border-right:0}
 #runBtn kbd{font:500 11px/1 var(--sig);opacity:.8}
@@ -253,8 +254,8 @@ dialog.wide{width:min(720px,92vw);padding:0;margin-top:9vh}.palbox>input{margin:
 @media (max-width:1250px){#codeTool{gap:6px}#dbgBtn{padding:0 9px}}
 /* 右侧较窄时：运行和调试按钮始终看得见，其余内容让位 */
 #right{container-type:inline-size}#codeTool .pills{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px}#botTabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#botTabs button{flex:none}
-@container (max-width:600px){#codeTool .pills.small span{padding:4px 9px;gap:0}#codeTool .pills.small span::before{display:none}#codeTool .pills input:not(:checked)+span{color:var(--k)}#runBtn kbd{display:none}#botTabs button{padding:0 9px}}
-@container (max-width:440px){#codeTool .grow{display:none}#codeTool{gap:4px}#codeTool .pills.small span{padding:4px 6px}#dbgBtn,#runBtn{padding:0 8px}#runBtn i{display:none}}
+@container (max-width:700px){#codeTool .pills.small span{padding:4px 9px;gap:0}#codeTool .pills.small span::before{display:none}#codeTool .pills input:not(:checked)+span{color:var(--k)}#runBtn kbd{display:none}#botTabs button{padding:0 9px}}
+@container (max-width:500px){#codeTool .grow{display:none}#codeTool{gap:4px}#codeTool .pills.small span{padding:4px 6px}#dbgBtn,#runBtn{padding:0 8px}#runBtn i{display:none}}
 .backto{margin-left:12px;color:var(--focus);font-weight:500}.backto:hover{text-decoration:underline;text-underline-offset:4px}
 /* 资料分类：像一条竖着的线路，分类再多也不挤占书架 */
 .lib-b{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;align-items:start}.lib-b>div:first-child{position:sticky;top:14px;display:flex;flex-direction:column;max-height:calc(100vh - 74px)}.lib-b .search{flex:none;max-width:none;width:100%;margin-bottom:12px}

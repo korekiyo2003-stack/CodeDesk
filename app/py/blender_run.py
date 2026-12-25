@@ -42,12 +42,18 @@ def new_images(since):
 
 
 def bounds(scene):
-    points = []
     deps = bpy.context.evaluated_depsgraph_get()
-    for o in scene.objects:
-        if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT", "CURVES", "POINTCLOUD"} and not o.hide_render:
-            e = o.evaluated_get(deps)
-            points += [e.matrix_world @ Vector(c) for c in e.bound_box]
+    boxes = {}
+    for i in deps.object_instances:  # 几何节点撒出来的实例也算在内
+        o = i.object
+        if o.type in {"MESH", "CURVE", "SURFACE", "META", "FONT", "CURVES", "POINTCLOUD"} and i.show_self and not o.original.hide_render:
+            box = boxes.setdefault((i.parent or o).name, ([math.inf] * 3, [-math.inf] * 3))
+            m = i.matrix_world
+            for c in o.bound_box:
+                p = m @ Vector(c)
+                for k in range(3):
+                    box[0][k], box[1][k] = min(box[0][k], p[k]), max(box[1][k], p[k])
+    points = [Vector((x, y, z)) for a, b in boxes.values() for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])]
     if not points:
         return None
     low = Vector(min(p[i] for p in points) for i in range(3))
@@ -62,10 +68,15 @@ def in_frame(scene, points):
     return all(v.z > 0 and 0 <= v.x <= 1 and 0 <= v.y <= 1 for v in views)
 
 
+def untouched(cam):
+    """新场景自带的那台相机，用户没有动过。用户自己摆的相机，构图由用户决定。"""
+    return cam.name == stock_name and cam.matrix_basis == stock_pose
+
+
 def add_missing(scene, center, radius, points):
     """没有灯光、没有相机或相机拍不全时，补上预览用的。它们只影响这张预览图，不写进 .blend。"""
     added = []
-    if scene.camera is None or not in_frame(scene, points):
+    if scene.camera is None or (untouched(scene.camera) and not in_frame(scene, points)):
         data = bpy.data.cameras.new("CodeDesk 预览相机")
         cam = bpy.data.objects.new(data.name, data)
         way = Vector((1, -1.25, 0.8)).normalized()
@@ -112,6 +123,8 @@ def preview(scene):
 
 
 started = time.time() - 1
+stock = bpy.context.scene.camera
+stock_name, stock_pose = (stock.name, stock.matrix_basis.copy()) if stock else ("", None)  # 只记值，物体可能被脚本删掉
 run_user_script()
 scene = bpy.context.scene
 blend = os.path.join(out, "scene.blend")

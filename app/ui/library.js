@@ -2,7 +2,7 @@
 /* ---------- 资料页：教材、文献、参考网站、外部软件 ---------- */
 const Lib = (() => {
   let data = null, more = false, cat = '全部', word = '', pdfjs = null, busyCover = false; const queue = [], tried = new Set();
-  const HUE = ['--python', '--pytorch', '--c', '--cpp', '--rust', '--go'];
+  const HUE = ['--python', '--pytorch', '--c', '--cpp', '--rust', '--blender', '--go'];
   const cats = () => [...new Set([...(data ? data.books : []), ...(data ? data.sites : [])].map((b) => b.category))];
   const color = (c) => { const i = cats().indexOf(c); return `var(${HUE[(i < 0 ? 0 : i) % HUE.length]})`; };
   const url = (b, p = 1) => (b.kind === 'pdf' ? `doc://book/${b.id}/p/${p}` : `doc://${b.id}/`);
