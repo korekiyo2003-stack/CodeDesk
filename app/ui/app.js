@@ -39,7 +39,7 @@ function setup() {
     return { ...c, flat, units, index: new Map(flat.map((x, i) => [norm(x.u), i]).reverse()) };
   });
 }
-function norm(u) { try { const x = new URL(u); return (x.host.replace(/^www\./, '') + decodeURI(x.pathname)).replace(/(index)?\.html$/, '').replace(/\/+$/, ''); } catch { return u; } }
+function norm(u) { try { const x = new URL(u); return (x.host.replace(/^www\./, '') + decodeURI(x.pathname)).replace(/(index)?\.html$/, '').replace(/\/+$/, '').replace(/^(vrm-addon-for-blender\.info)\/ja-jp/, '$1/en-us'); } catch { return u; } }
 const prog = (id) => (S.courses[id] ||= { done: {} });
 const isDone = (c, x) => !!(S.courses[c.id] && S.courses[c.id].done[norm(x.u)]);
 const count = (c, xs = c.flat) => { const u = new Set(xs.map((x) => norm(x.u))); return [[...u].filter((n) => S.courses[c.id] && S.courses[c.id].done[n]).length, u.size]; };

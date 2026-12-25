@@ -5,6 +5,7 @@
 """
 import math
 import os
+import re
 import sys
 import time
 import traceback
@@ -16,11 +17,23 @@ from mathutils import Vector
 src, out = sys.argv[sys.argv.index("--") + 1:][:2]
 
 
+def enable_vrm():
+    """脚本在出厂设置下运行，插件默认都是关的。用到 VRM 时，把已经装好的插件临时打开。"""
+    import addon_utils
+
+    names = [m.__name__ for m in addon_utils.modules() if re.search(r"(^|[._])vrm([._]|$)", m.__name__, re.I)]
+    if not any(addon_utils.enable(n) for n in names):
+        print("提示：没有找到能用的 VRM 插件。需要它的脚本会报错，请先在 Blender 的“获取扩展”里安装。", flush=True)
+
+
 def run_user_script():
     sys.argv = [src]
     sys.path.insert(0, os.path.dirname(src))
     with open(src, encoding="utf-8") as f:
-        code = compile(f.read(), src, "exec")
+        text = f.read()
+    code = compile(text, src, "exec")
+    if "vrm" in text.lower():
+        enable_vrm()
     try:
         exec(code, {"__name__": "__main__", "__file__": src, "__builtins__": __builtins__})
     except SystemExit as e:

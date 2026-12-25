@@ -16,7 +16,8 @@ await cmd('Runtime.enable');
 const js = async (code) => { const r = await cmd('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) return '异常 ' + r.result.exceptionDetails.exception?.description?.slice(0, 300); return r.result?.result?.value; };
 const until = async (code, ms = 30000) => { const e = Date.now() + ms; let v; while (Date.now() < e) { v = await js(code); if (v && !String(v).startsWith('异常')) return v; await sleep(400); } return v || null; };
 const ok = (name, v, x = '') => console.log(v ? '通过' : '失败', name, x === '' ? '' : typeof x === 'string' ? x : JSON.stringify(x));
-const shot = async (name) => { const r = await cmd('Page.captureScreenshot', { format: 'png' }); if (r.result) writeFileSync(`${home}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
+// 窗口最小化时截图会一直等不到画面，等 15 秒就跳过，不影响后面的检查
+const shot = async (name) => { const r = await Promise.race([cmd('Page.captureScreenshot', { format: 'png' }), sleep(15000)]); if (!r) { console.log('跳过截图', name); return; } if (r.result) writeFileSync(`${home}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
 const code = (name, text) => js(`await openFile(${JSON.stringify(name)}); file.model.setValue(${JSON.stringify(text)}); return file.name`);
 const markers = (re) => until(`const m=monaco.editor.getModelMarkers({owner:'lsp',resource:file.model.uri}).map(x=>x.message);return m.some(x=>${re}.test(x))?m.join(' | '):''`);
 const term = () => js(`const b=term.buffer.active;let s='';for(let i=0;i<b.length;i++)s+=b.getLine(i).translateToString(true)+'\\n';return s.trim()`);

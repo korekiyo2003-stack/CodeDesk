@@ -3,6 +3,8 @@
 const { ipcRenderer } = require('electron');
 let blocks = [], heads = [], lastSent = '';
 // 本地 PDF 阅读页是软件自己的页面，用消息和它通信。教程网站没有这条通道
+// 这个网站按系统语言在英文和日文之间自动跳转。目录列的是英文版，所以默认英文；在网站上自己选过语言时以选的为准
+if (location.host === 'vrm-addon-for-blender.info') { const k = 'vrm-format-auto-redirection-target-locale'; try { if (!localStorage.getItem(k)) localStorage.setItem(k, 'en-us'); } catch { /* 存不了就由网站决定 */ } }
 const PDF = location.protocol === 'doc:' && location.host === 'book';
 
 const LANG = [[/(^|[\s-])(py|python3?|pycon|ipython3?)($|\s)/i, 'python'], [/(^|[\s-])(rust|rs)([\s,]|$)/i, 'rust'], [/(^|[\s-])(cpp|c\+\+|cxx|cc)($|\s)/i, 'cpp'], [/(^|[\s-])c($|\s)/i, 'c']];
