@@ -138,8 +138,19 @@ function whyStopped({ reason, description = '', text = '' }) {
   return sig ? explain(0, sig[1]) : null;
 }
 
-/** Windows 上 LLDB 继续运行时会吞掉硬件异常，出错的那条指令会反复执行，程序永远不会结束。返回这种异常的代码 */
-function fatalCode({ reason, description = '', text = '' }) { const m = isWin && reason === 'exception' && /0x(c0[0-9a-f]{6})\b/i.exec(`${description} ${text}`); return m ? parseInt(m[1], 16) | 0 : null; }
+/**
+ * Windows 和 Mac 上 LLDB 继续运行时会吞掉硬件异常，出错的那条指令会反复执行，程序永远不会结束。
+ * 是这种异常就返回 end 要的 [返回值, 信号]。EXC_BREAKPOINT 可能是能继续的 __builtin_debugtrap，停在同一处第二次才算
+ */
+function fatalStop({ reason, description = '', text = '' }, last) {
+  if (reason !== 'exception') return null;
+  const d = `${description} ${text}`;
+  if (isWin) { const m = /0x(c0[0-9a-f]{6})\b/i.exec(d); return m && [parseInt(m[1], 16) | 0, 0]; }
+  if (!P.isMac) return null; // Linux 会把信号交还给程序，自己就结束了
+  if (/EXC_BAD_ACCESS/.test(d)) return [0, 11];
+  if (/EXC_ARITHMETIC/.test(d)) return [0, 8];
+  return /EXC_BAD_INSTRUCTION/.test(d) || (/EXC_BREAKPOINT/.test(d) && d === last) ? [0, 5] : null;
+}
 
 /** o.debug 是 { 文件名: [断点行号] } 时按调试方式启动 */
 async function run(o, sendRaw) {
@@ -168,7 +179,7 @@ async function run(o, sendRaw) {
   }
   send('phase', { phase: 'run', cmd: pl.blender ? `blender ${o.name}` : o.debug ? `调试 ${o.name}` : show(pl.file, pl.args), compileMs: cms, problems });
   const t0 = performance.now();
-  let tail = '', p = null, exited = null, crash = null, fatal = null, over = false;
+  let tail = '', last = '', p = null, exited = null, crash = null, fatal = null, over = false;
   const me = { stopped: false, write: (d) => p && p.write(d), resize: (c, r) => p && p.resize(c, r), stop() { me.stopped = true; if (o.debug) D.close(); if (!p) return end(0, 0); try { p.kill(); } catch { /* 已退出 */ } } };
   current = me;
   const end = (code, signal) => {
@@ -184,10 +195,10 @@ async function run(o, sendRaw) {
     return p.pid;
   };
   // 停在这种异常上时，再继续就等于让程序因它退出
-  me.die = () => { if (fatal === null || over) return false; end(fatal, 0); if (p) try { p.kill(); } catch { /* 已退出 */ } return true; };
+  me.die = () => { if (fatal === null || over) return false; end(...fatal); if (p) try { p.kill(); } catch { /* 已退出 */ } return true; };
   const event = (event, body) => {
     if (event === 'exited') exited = body.exitCode;
-    if (event === 'stopped') { crash = native ? whyStopped(body) : null; fatal = native ? fatalCode(body) : null; body = { ...body, hint: crash }; }
+    if (event === 'stopped') { crash = native ? whyStopped(body) : null; fatal = native ? fatalStop(body, last) : null; last = `${body.description || ''} ${body.text || ''}`; body = { ...body, hint: crash }; }
     send('debug', { event, body });
     // 程序结束后启动器还在等调试器，由这里收尾。稍等一下，让最后的输出先显示完
     if (event === 'terminated' && native) setTimeout(() => { end(exited === null ? 0 : exited, 0); if (p) try { p.kill(); } catch { /* 已退出 */ } }, 150);
